@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6E7D2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>珍奶快手 Boba Rush</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M16 18h32l-4 40H20z' fill='%23E9C9A1' stroke='%235A3A22' stroke-width='3'/%3E%3Ccircle cx='26' cy='48' r='3.5' fill='%232B1D14'/%3E%3Ccircle cx='36' cy='50' r='3.5' fill='%232B1D14'/%3E%3Ccircle cx='31' cy='43' r='3.5' fill='%232B1D14'/%3E%3Crect x='34' y='4' width='5' height='20' rx='2' fill='%23FF8FA3'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- ========== 開始畫面 ========== -->
+    <section id="screen-start" class="screen active">
+      <div class="start-inner">
+        <div class="logo-cup" aria-hidden="true"></div>
+        <h1 class="title">珍奶快手</h1>
+        <p class="title-en">BOBA RUSH</p>
+        <p class="howto">指針進<span class="green">綠區</span>時點下去，產量 ×2！<br />3 分鐘，把小茶攤做成連鎖店。</p>
+        <button id="btn-start" class="btn btn-big">開店！</button>
+        <p id="best-line" class="best-line"></p>
+      </div>
+    </section>
+
+    <!-- ========== 遊戲畫面 ========== -->
+    <section id="screen-game" class="screen">
+      <header class="hud">
+        <div class="hud-row">
+          <div class="timer" id="timer">3:00</div>
+          <div class="cash"><span class="coin"></span><span id="cash">0</span></div>
+          <button id="btn-mute" class="icon-btn" aria-label="靜音">♪</button>
+        </div>
+        <div class="goal">
+          <div class="goal-label">本局營收 <b id="earned">0</b></div>
+          <div class="goal-bar"><div class="goal-fill" id="goal-fill"></div>
+            <span class="tick" style="left:33.3%"><i>★</i></span>
+            <span class="tick" style="left:66.6%"><i>★★</i></span>
+            <span class="tick" style="left:100%"><i>★★★</i></span>
+          </div>
+        </div>
+        <div id="boost-banner" class="boost-banner hidden">收入 ×2 · <span id="boost-left">30</span> 秒</div>
+        <button id="btn-boost" class="btn btn-ad boost-pill hidden"><span class="ad-tag">AD</span> 看廣告：收入 ×2（30 秒）</button>
+      </header>
+
+      <main id="stations" class="stations"><!-- main.js 產生 --></main>
+
+    </section>
+
+    <!-- ========== 結算畫面 ========== -->
+    <section id="screen-result" class="screen">
+      <div class="result-card">
+        <h2>打烊結算</h2>
+        <div class="stars" id="res-stars"><span>★</span><span>★</span><span>★</span></div>
+        <div class="res-earned"><small>本局營收</small><b id="res-earned">0</b></div>
+        <div class="res-grid">
+          <div><small>Perfect 率</small><b id="res-perfect">0%</b></div>
+          <div><small>開了幾座茶園</small><b id="res-gardens">1</b></div>
+          <div><small>最高紀錄</small><b id="res-best">0</b></div>
+        </div>
+        <p class="res-tip" id="res-tip"></p>
+        <button id="btn-again" class="btn btn-big">再玩一次</button>
+      </div>
+    </section>
+
+    <!-- ========== 爆單小遊戲 ========== -->
+    <div id="rush" class="overlay hidden">
+      <div class="rush-card">
+        <h3>網紅團購單！</h3>
+        <p class="rush-sub">點珍珠加料！每顆 +<b id="rush-per">0</b></p>
+        <div class="rush-bar"><div id="rush-fill"></div></div>
+        <div class="rush-grid" id="rush-grid"></div>
+        <div class="rush-result hidden" id="rush-result"></div>
+      </div>
+    </div>
+
+    <!-- ========== 救援（獎勵影片）詢問 ========== -->
+    <div id="rescue" class="overlay hidden">
+      <div class="modal">
+        <h3>差一點就 <span id="rescue-stars">★★</span>！</h3>
+        <p>還差 <b id="rescue-need">0</b> 元</p>
+        <button id="btn-rescue-ad" class="btn btn-ad"><span class="ad-tag">AD</span> 看廣告 +20 秒</button>
+        <button id="btn-rescue-skip" class="btn btn-ghost">直接結算</button>
+      </div>
+    </div>
+
+    <!-- ========== 模擬廣告 ========== -->
+    <div id="ad" class="overlay ad hidden">
+      <div class="ad-top"><span id="ad-kind">插頁廣告</span><button id="ad-close" class="ad-close" disabled>5</button></div>
+      <div class="ad-body">
+        <div class="ad-label">廣告（模擬）</div>
+        <div class="ad-fake"><div class="ad-shine"></div></div>
+        <p id="ad-reward" class="ad-reward"></p>
+        <p class="ad-note">正式版這裡會播放 15–30 秒的廣告影片</p>
+      </div>
+    </div>
+
+    <!-- ========== 新手引導 ========== -->
+    <div id="tut" class="tut hidden"><div class="tut-hand"></div><div class="tut-bubble" id="tut-text"></div></div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
