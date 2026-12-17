@@ -1,198 +1,185 @@
-# Art Prompts — 茶山珍奶舖 (working title)
+# Art Prompts — 手搖達人
 
-Every prompt below is **complete and copy-paste ready**. The style lock is already inside each one.
-Generate in the order given: the **style tile (#0)** comes first and becomes the reference image for everything else.
-
----
+> 由 `tools/build_prompts.py` 產生。要改風格：改腳本裡的 STYLE / PALETTE / NEGATIVE，再執行 `python3 tools/build_prompts.py`。
+> Every prompt is **complete and copy-paste ready**; the style lock is already inside each one.
 
 ## 0. How to use this file
 
-### Workflow (consistency is the hard part)
-1. Generate **#0 Style tile** until you like it. This locks the look.
-2. For every other asset, **attach the style tile as a reference image** (GPT-image / Gemini: attach it and say "match the style of the attached image"; Midjourney: `--sref <url>`).
-3. Generate characters next (#C1–C4), then use the picked character image as a second reference for its other poses.
-4. Generate 2–4 variations per asset, pick one, and don't mix picks from different sessions without the reference image.
+### Workflow (consistency is the hard part — hand-drawn is the hardest style to keep consistent)
+1. Generate **#0 Style tile** until you like it. This locks the look (line wobble, pencil grain, colour).
+2. For every other asset, **attach the style tile as a reference image** ("match the style of the attached image"; Midjourney: `--sref <url>`).
+3. Generate **one floor band (B3)** next and lock it; attach it as a second reference for the other bands so paper texture and line weight match.
+4. Characters: generate the walk pose, then attach it as reference for the work pose.
+5. 2–4 variations per asset, pick one. Don't mix picks from sessions without references.
+6. Hand-drawn texture tip: if edges look too clean, add "visible paper grain"; if too messy for a small screen, add "clean readable silhouette".
 
 ### Transparent backgrounds
 | Tool | What to do |
 |---|---|
-| GPT-image (ChatGPT / API) | Supports transparency. Keep "transparent background" in the prompt; in the API set `background: transparent`, output PNG |
-| Gemini / Nano Banana, Midjourney, most others | No real transparency. Prompts say "plain solid white background"; then cut out with an AI background remover (remove.bg, Photoshop "Remove Background", Canva) |
-
-Sprite prompts include **both** phrasings: "transparent background (or plain solid white background if transparency is unsupported)". Delete whichever doesn't apply if your tool gets confused.
+| GPT-image (ChatGPT / API) | Supports transparency. In the API set `background: transparent`, output PNG |
+| Gemini / Nano Banana, Midjourney, most others | No real transparency. Keep "plain solid white background", then cut out with an AI background remover (remove.bg, Photoshop, Canva). Pencil-texture edges cut out better against white than against colour |
 
 ### Aspect ratios
 | Asset type | Ask for | Final size in game |
 |---|---|---|
-| Band strips (B1–B6) | Widest landscape the tool offers (3:2, 16:9 or `--ar 27:8`) | Cropped to 1080×320 (B6: 1080×400) |
-| Full-screen art (K1, K2) | Portrait 2:3 or 9:16 | 1080×1920 |
+| Bands (B1–B9) | Widest landscape the tool offers (3:2, 16:9, or `--ar 27:8`) | Cropped to 1080×300 (B1 storefront 1080×360) |
+| Full-screen art (K1, K2) | Portrait 9:16 | 1080×1920 |
 | Characters / props | Square 1:1 | 512×512 |
 | Icons | Square 1:1 | 256×256 |
 
-Band strips: keep everything important in the **middle horizontal strip**; the top and bottom get cropped.
-
 ### File naming
-Save with the exact file names below into `assets/`. The game loads by file name, so assets drop in with no code change.
+Save with the exact file names into `assets/`. The game loads by name; missing files show a placeholder, so assets can arrive in any order.
 
----
-
-## Shared style lock (already pasted into every prompt — edit here if you change style, then find-and-replace)
+## Screen layout these assets build
 
 ```
-STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood, Taiwanese tea-mountain and bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB, misty mountain green #7FA88A.
-NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no noise texture, no mining helmets, no pickaxes, no mine carts, no ore, no underground caves.
+┌──────────────────────────────┐
+│ HUD: 第 N 天 · 時間 · 現金 · 目標   │
+├────┬─────────────────────────┤
+│    │ B1 店面 storefront — cups go out, scooter rides off right │ ← 賣出（上）
+│ 升 ├─────────────────────────┤
+│ 降 │ B2 吧台 prep bar — barista shakes drinks                  │ ← 製作（中）
+│ 梯 ├─────────────────────────┤
+│ ║  │ B3 紅茶 floor — helper brings ingredients to the lift      │
+│ ║  │ B4 珍珠 floor                                              │ ← 食材（下）
+│ ║  │ B5 鮮奶 … B8 高山烏龍 (deeper = more premium = more money) │   越往下越值錢
+│ ║  │ B9 locked floor                                            │
+└────┴─────────────────────────┘
 ```
-
-> The "no mining…" negatives exist to keep us visually clear of Idle Miner Tycoon. Keep them.
-
-### Alternate style locks (swap in if you prefer; decide once, before #0)
-
-**Soft 3D clay**
-```
-STYLE: soft 3D clay-toy render, rounded chunky forms, matte pastel materials, soft studio lighting from top-left, gentle ambient occlusion, miniature diorama feel, cute and cozy, Taiwanese tea-mountain and bubble-tea-shop theme. (same PALETTE and NEGATIVE, but remove "no 3D render")
-```
-**Hand-drawn cute**
-```
-STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. (same PALETTE and NEGATIVE, but remove "no noise texture")
-```
-
----
+The service lift (left column) carries ingredients up from the floors to the prep bar, like the elevator in the reference game, but it's a cosy shop building, not a mine.
 
 ## Character concept (default — your call)
-
-Staff are **Formosan black bears** (台灣黑熊): round, black fur, the cream V-shaped chest mark, small round ears.
-Why: local and recognisable, cute, and the two closest competitors already use cats and pandas (see `market-scan.md`).
-If you'd rather use humans, replace "a chubby cute Formosan black bear with a cream V-shaped chest mark" with "a chubby cute chibi young Taiwanese tea worker" in C1–C4 and K1–K2.
+Staff are **Formosan black bears** (台灣黑熊). Local, cute, and the closest competitors use cats and pandas (see `market-scan.md`).
+To use humans instead: replace the bear phrase with "a chubby cute chibi young Taiwanese shop worker".
 
 ---
+## P0 — needed for the game scene
 
-## Priority P0 — the game can't look finished without these (14 images)
-
-### #0 Style tile — `style_tile.png` (reference only, not used in game)
+#### #0 Style tile — `style_tile.png` (reference only)
 ```
-A game art style sheet on a plain cream background showing, neatly spaced and not overlapping: a chubby cute Formosan black bear with a cream V-shaped chest mark wearing a woven bamboo conical hat, a bubble tea cup with tapioca pearls and a pink straw, a gold coin, a small tea bush, a wicker basket of tea leaves, a small red cable-car gondola, and a pink delivery scooter. Character-sheet layout, all items front or side view, evenly lit. STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood, Taiwanese tea-mountain and bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB, misty mountain green #7FA88A. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no noise texture, no mining helmets, no pickaxes, no mine carts, no ore, no underground caves.
-```
-
-### Band strips (opaque backgrounds, side-view cross-section, wide landscape)
-
-Layout rule for all bands: **left 15% is the cable-car column** (keep it as simple hillside/pole so the gondola sprite can travel over it), **middle 60% is the work area** (empty floor where the character walks), **right 25% stays visually quiet** (the upgrade button sits there).
-
-#### B1 Black-tea terrace — `band_terrace_1.png`
-```
-Wide side-view cross-section of a single tea terrace on a Taiwanese mountainside, like one floor of a building: a flat strip of earth with a low stone retaining wall at the bottom edge, a neat row of round green tea bushes on the right half, a small empty wicker basket spot on the left, a wooden cable-car pole on the far left edge, soft sky blue and green hills behind. Orthographic side view, no perspective, flat horizon, the walkable floor is a straight horizontal line, empty space in the middle for a character to walk, right quarter kept simple and uncluttered. Lowest and humblest terrace: plain, sunny morning. STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood, Taiwanese tea-mountain and bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB, misty mountain green #7FA88A. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no noise texture, no mining helmets, no pickaxes, no mine carts, no ore, no underground caves, no characters.
+A game art style sheet on a plain cream paper background showing, neatly spaced and not overlapping: a chubby cute Formosan black bear with a cream V-shaped chest mark wearing a pink apron, a bubble tea cup with black tapioca pearls and a pink straw, a gold coin, a steaming copper tea urn, a pot of tapioca pearls, a small wooden service-lift box, and a pink delivery scooter. Character-sheet layout, all items in side or front view, evenly lit. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves.
 ```
 
-#### B2 Oolong terrace — `band_terrace_2.png`
+### Bands (opaque backgrounds)
+
+#### B1 Storefront (top) — `band_storefront.png`
 ```
-Wide side-view cross-section of a single tea terrace higher up a Taiwanese mountain, like one floor of a building: a flat strip of earth with a mossy stone retaining wall at the bottom edge, a row of lush darker-green tea bushes on the right half, a few small yellow wildflowers, a bamboo drying rack with tea leaves in the background, a small empty basket spot on the left, a wooden cable-car pole on the far left edge, misty green ridges behind. Orthographic side view, no perspective, the walkable floor is a straight horizontal line, empty space in the middle for a character to walk, right quarter kept simple and uncluttered. Richer and greener than the lowest terrace. STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood, Taiwanese tea-mountain and bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB, misty mountain green #7FA88A. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no noise texture, no mining helmets, no pickaxes, no mine carts, no ore, no underground caves, no characters.
+Wide side-view cross-section of the street-level front of a small charming Taiwanese bubble tea shop: on the left inside the shop a pickup counter with an empty tray spot, a striped pink-and-cream awning over a big open front window, potted plants, a blank hanging sign board; on the right the sidewalk and a quiet street with a red-brick kerb and low shophouses in the distance, open road for a scooter to drive away. Orthographic side view, no perspective, the ground is one straight horizontal line near the bottom edge, left 15% shows the top of a wooden service-lift shaft, right quarter calm. Sunny, friendly, everyday Taiwan street. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no characters, no vehicles, no readable signs, no brand names.
 ```
 
-#### B3 High-mountain terrace — `band_terrace_3.png`
+#### B2 Prep bar (middle) — `band_prep.png`
 ```
-Wide side-view cross-section of the highest tea terrace on a Taiwanese mountain peak, like the top floor of a building: a flat strip of earth with an old stone retaining wall at the bottom edge, a row of premium deep-green tea bushes with tiny golden sparkles on the right half, soft white clouds drifting at bush height, a tall pine tree silhouette, a small empty basket spot on the left, a wooden cable-car pole on the far left edge, sunrise-tinted sky with distant blue peaks below. Orthographic side view, no perspective, the walkable floor is a straight horizontal line, empty space in the middle for a character to walk, right quarter kept simple and uncluttered. The most precious, magical-feeling terrace. STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood, Taiwanese tea-mountain and bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB, misty mountain green #7FA88A. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no noise texture, no mining helmets, no pickaxes, no mine carts, no ore, no underground caves, no characters.
-```
-
-#### B4 Locked terrace — `band_terrace_locked.png`
-```
-Wide side-view cross-section of an overgrown, unused tea terrace on a Taiwanese mountainside, like a closed-off floor of a building: wild tall grass, a few scraggly bushes, a simple bamboo fence across the middle with a blank wooden board hanging on it, thick soft fog covering most of the strip, a wooden cable-car pole on the far left edge. Orthographic side view, no perspective, muted and slightly desaturated so it reads as locked, centre area calm so a button can sit on top. STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood, Taiwanese tea-mountain and bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, misty mountain green #7FA88A, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no noise texture, no mining helmets, no pickaxes, no mine carts, no ore, no underground caves, no characters, no padlock icon.
+Wide side-view cross-section of the back bar of a cozy Taiwanese bubble tea shop: a long wooden counter on the right half with a drink-shaker machine, rows of empty cups, tea dispensers and jars of toppings on shelves, a warm pendant lamp, cream tiled wall, on the far left the open door of a wooden service lift where ingredients arrive. Orthographic side-view cross-section, like one floor of a dollhouse, no perspective, the floor is one straight horizontal line near the bottom edge. Left 15%: a plain vertical wooden service-lift shaft. Middle 60%: empty floor space for a character to walk. Right 25%: calm and uncluttered (a button sits there). Keep important details in the middle horizontal strip. Warm, busy, inviting. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no characters, no signage with words.
 ```
 
-#### B5 Shaker bar — `band_bar.png`
+#### B3 Ingredient floor: 紅茶 Black tea — `band_ingr_1.png`
 ```
-Wide side-view cross-section of the inside of a cozy Taiwanese bubble tea shop's back bar, like one floor of a dollhouse: a long wooden counter along the floor on the right half with a chrome drink-shaker machine, rows of tea urns and jars of tapioca pearls on shelves, a warm pendant lamp, a small landing platform on the far left where a cable-car gondola arrives through an open wall, cream tiled wall. Orthographic side view, no perspective, the floor is a straight horizontal line, empty floor space in the middle for a character to walk, right quarter kept simple and uncluttered. Warm, busy, inviting. STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood, Taiwanese tea-mountain and bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB, misty mountain green #7FA88A. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no noise texture, no mining helmets, no pickaxes, no mine carts, no ore, no underground caves, no characters, no signage with words.
-```
-
-#### B6 Storefront and street — `band_storefront.png`
-```
-Wide side-view of a small charming Taiwanese bubble tea shop at street level, cross-section style: on the left the shop front with a striped pink-and-cream awning, a pickup window with a tray of drink cups, potted plants and a blank hanging sign board; on the right a quiet street with a sidewalk, a red-brick kerb, a scooter parking spot and a distant row of low shophouses, a mountain with tea terraces faintly visible far behind. Orthographic side view, no perspective, the road is a straight horizontal line along the bottom, open road on the right half for a scooter to drive away and back. Friendly, sunny, everyday Taiwan street. STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood, Taiwanese tea-mountain and bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB, misty mountain green #7FA88A. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no noise texture, no mining helmets, no pickaxes, no mine carts, no ore, no underground caves, no characters, no vehicles, no readable signs, no brand names.
+Wide side-view cross-section of one back-room floor of a Taiwanese bubble tea shop, the ingredient prep room for this ingredient: a big copper tea urn steaming gently, burlap sacks of dried black tea leaves, a wooden tea scoop on a hook. A small empty spot on the left next to the lift for a pile of finished ingredients, the work station on the right half. Orthographic side-view cross-section, like one floor of a dollhouse, no perspective, the floor is one straight horizontal line near the bottom edge. Left 15%: a plain vertical wooden service-lift shaft. Middle 60%: empty floor space for a character to walk. Right 25%: calm and uncluttered (a button sits there). Keep important details in the middle horizontal strip. Cozy and tidy. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no characters.
 ```
 
-### Characters (transparent sprites, side view facing RIGHT; the game flips them for walking left)
+#### B4 Ingredient floor: 珍珠 Tapioca pearls — `band_ingr_2.png`
+```
+Wide side-view cross-section of one back-room floor of a Taiwanese bubble tea shop, the ingredient prep room for this ingredient: a large pot of bubbling black tapioca pearls on a stove, sacks of tapioca flour, a rolling board dusted with flour. A small empty spot on the left next to the lift for a pile of finished ingredients, the work station on the right half. Orthographic side-view cross-section, like one floor of a dollhouse, no perspective, the floor is one straight horizontal line near the bottom edge. Left 15%: a plain vertical wooden service-lift shaft. Middle 60%: empty floor space for a character to walk. Right 25%: calm and uncluttered (a button sits there). Keep important details in the middle horizontal strip. Cozy and tidy. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no characters.
+```
 
-#### C1 Tea picker — `char_picker_walk.png`, `char_picker_pick.png`
-Generate the walk pose first, then attach it as a reference for the pick pose.
+#### B5 Ingredient floor: 鮮奶 Fresh milk — `band_ingr_3.png`
 ```
-Full-body game sprite of a chubby cute Formosan black bear with a cream V-shaped chest mark, working as a tea picker: woven bamboo conical hat, light green arm sleeves, a small wicker basket on its back. Side view facing right, mid-walk pose with one foot forward, happy determined face. Single character centred with generous padding, nothing else in frame. Transparent background (or plain solid white background if transparency is unsupported). STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood, Taiwanese tea-mountain and bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D. NEGATIVE: no text, no letters, no logos, no watermark, no UI, no photorealism, no 3D render, no ground shadow, no background scenery, no cropped limbs, no mining helmet, no pickaxe.
+Wide side-view cross-section of one back-room floor of a Taiwanese bubble tea shop, the ingredient prep room for this ingredient: a cosy cold-room corner with a rounded vintage fridge, metal milk cans, a few glass milk bottles, a faint chilly blue tint. A small empty spot on the left next to the lift for a pile of finished ingredients, the work station on the right half. Orthographic side-view cross-section, like one floor of a dollhouse, no perspective, the floor is one straight horizontal line near the bottom edge. Left 15%: a plain vertical wooden service-lift shaft. Middle 60%: empty floor space for a character to walk. Right 25%: calm and uncluttered (a button sits there). Keep important details in the middle horizontal strip. Cozy and tidy. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no characters.
 ```
-Pick pose — same prompt, replace "mid-walk pose with one foot forward, happy determined face" with:
+
+#### B6 Ingredient floor: 黑糖 Brown sugar — `band_ingr_4.png`
 ```
-standing still and reaching both paws forward to pluck tea leaves, a few leaves flying, focused cheerful face
+Wide side-view cross-section of one back-room floor of a Taiwanese bubble tea shop, the ingredient prep room for this ingredient: a pot of glossy dark brown-sugar syrup, bundles of sugar cane leaning on the wall, blocks of brown sugar on a shelf. A small empty spot on the left next to the lift for a pile of finished ingredients, the work station on the right half. Orthographic side-view cross-section, like one floor of a dollhouse, no perspective, the floor is one straight horizontal line near the bottom edge. Left 15%: a plain vertical wooden service-lift shaft. Middle 60%: empty floor space for a character to walk. Right 25%: calm and uncluttered (a button sits there). Keep important details in the middle horizontal strip. Cozy and tidy. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no characters.
+```
+
+#### B7 Ingredient floor: 芋圓 Taro balls — `band_ingr_5.png`
+```
+Wide side-view cross-section of one back-room floor of a Taiwanese bubble tea shop, the ingredient prep room for this ingredient: bamboo steamer baskets stacked high, purple taro roots in a crate, trays of colourful taro and sweet-potato balls. A small empty spot on the left next to the lift for a pile of finished ingredients, the work station on the right half. Orthographic side-view cross-section, like one floor of a dollhouse, no perspective, the floor is one straight horizontal line near the bottom edge. Left 15%: a plain vertical wooden service-lift shaft. Middle 60%: empty floor space for a character to walk. Right 25%: calm and uncluttered (a button sits there). Keep important details in the middle horizontal strip. Cozy and tidy. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no characters.
+```
+
+#### B8 Ingredient floor: 高山烏龍 High-mountain oolong — `band_ingr_6.png`
+```
+Wide side-view cross-section of one back-room floor of a Taiwanese bubble tea shop, the ingredient prep room for this ingredient: elegant ceramic tea jars on a carved shelf, a round window showing misty green tea mountains, a tiny bonsai, a soft golden glow — the most precious floor. A small empty spot on the left next to the lift for a pile of finished ingredients, the work station on the right half. Orthographic side-view cross-section, like one floor of a dollhouse, no perspective, the floor is one straight horizontal line near the bottom edge. Left 15%: a plain vertical wooden service-lift shaft. Middle 60%: empty floor space for a character to walk. Right 25%: calm and uncluttered (a button sits there). Keep important details in the middle horizontal strip. Cozy and tidy. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no characters.
+```
+
+#### B9 Locked floor — `band_ingr_locked.png`
+```
+Wide side-view cross-section of an unused, closed back-room floor of a bubble tea shop: dusty stacked cardboard boxes, a sheet thrown over old furniture, cobweb in one corner, a simple wooden board nailed across the middle, soft gloom. Orthographic side-view cross-section, like one floor of a dollhouse, no perspective, the floor is one straight horizontal line near the bottom edge. Left 15%: a plain vertical wooden service-lift shaft. Middle 60%: empty floor space for a character to walk. Right 25%: calm and uncluttered (a button sits there). Keep important details in the middle horizontal strip. Muted and slightly desaturated so it reads as locked; centre calm so a button can sit on top. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no characters, no padlock icon.
+```
+
+### Characters (transparent sprites, side view facing RIGHT — the game flips them for walking left)
+
+#### C1 Kitchen helper (all ingredient floors) — `char_helper_walk.png`, `char_helper_work.png`
+Work pose — same prompt, replace "carrying a wooden crate of fresh ingredients… mid-walk pose with one foot forward" with: "standing at a work table stirring a big pot with a long wooden spoon, focused happy face, little steam puffs". Attach the walk pose as reference.
+```
+Full-body game sprite of a chubby cute Formosan black bear with a cream V-shaped chest mark, working as a kitchen helper: cream bandana, rolled-up sleeves, a small apron, carrying a wooden crate of fresh ingredients. Side view facing right, mid-walk pose with one foot forward, cheerful determined face. Single character centred with generous padding, nothing else in frame. Transparent background (or plain solid white background if transparency is unsupported). STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no ground shadow, no background scenery, no cropped limbs.
 ```
 
 #### C2 Barista — `char_barista_walk.png`, `char_barista_shake.png`
+Shake pose — replace "carrying a basket of ingredients… mid-walk pose" with: "standing and energetically shaking a silver drink shaker above its head with both paws, motion lines, eyes squeezed happily shut".
 ```
-Full-body game sprite of a chubby cute Formosan black bear with a cream V-shaped chest mark, working as a bubble tea barista: pink apron, cream bandana, small towel over one shoulder. Side view facing right, mid-walk pose carrying a basket of tea leaves, cheerful face. Single character centred with generous padding, nothing else in frame. Transparent background (or plain solid white background if transparency is unsupported). STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood, Taiwanese tea-mountain and bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D. NEGATIVE: no text, no letters, no logos, no watermark, no UI, no photorealism, no 3D render, no ground shadow, no background scenery, no cropped limbs.
-```
-Shake pose — replace "mid-walk pose carrying a basket of tea leaves, cheerful face" with:
-```
-standing and energetically shaking a silver cocktail-style drink shaker above its head with both paws, motion lines, eyes squeezed happily shut
+Full-body game sprite of a chubby cute Formosan black bear with a cream V-shaped chest mark, working as a bubble tea barista: pink apron, cream bandana, a small towel over one shoulder, carrying a basket of ingredients. Side view facing right, mid-walk pose, cheerful face. Single character centred with generous padding, nothing else in frame. Transparent background (or plain solid white background if transparency is unsupported). STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no ground shadow, no background scenery, no cropped limbs.
 ```
 
-#### C3 Delivery rider on scooter — `char_rider.png`
+#### C3 Delivery rider — `char_rider.png`
 ```
-Game sprite of a chubby cute Formosan black bear with a cream V-shaped chest mark riding a small round pink delivery scooter with a honey-gold insulated delivery box on the back, wearing a cream open-face helmet with goggles. Side view facing right, leaning forward slightly as if speeding off, joyful face, two short speed lines behind. Single subject centred with generous padding, nothing else in frame. Transparent background (or plain solid white background if transparency is unsupported). STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood, Taiwanese tea-mountain and bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, outline brown #3A2516, tapioca black #2B1D14, strawberry pink #FF8FA3, honey gold #FFC83D. NEGATIVE: no text, no letters, no logos, no brand names, no watermark, no UI, no photorealism, no 3D render, no ground shadow, no background scenery, no license plate text.
-```
-
-#### C4 Managers (portrait busts for the manager slot) — `mgr_garden.png`, `mgr_bar.png`, `mgr_delivery.png`
-Generate one, then attach it as a reference for the other two so they read as a set.
-```
-Square game portrait bust of a wise chubby Formosan black bear with a cream V-shaped chest mark and a short grey muzzle, the tea-garden manager: straw hat, round glasses, holding a clipboard, calm confident smile. Head and shoulders, three-quarter view, centred, inside a simple round cream badge frame with a thick dark-brown outline. Transparent background outside the badge (or plain solid white background if transparency is unsupported). STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, honey gold #FFC83D. NEGATIVE: no text, no letters, no logos, no watermark, no UI, no photorealism, no 3D render.
-```
-- `mgr_bar.png`: replace the role description with "the bar manager: cool pink headband, sleeves rolled up, holding a drink shaker, confident wink"
-- `mgr_delivery.png`: replace with "the delivery manager: headset with microphone, honey-gold vest, holding a phone with a map, energetic grin"
-
-### Props (transparent)
-
-#### P1 Gondola — `prop_gondola.png`
-```
-Game sprite of a small cute red cable-car gondola hanging from a short cable arm, rounded cabin with big windows, a wicker basket full of fresh green tea leaves visible inside. Side view, centred, generous padding, nothing else in frame. Transparent background (or plain solid white background if transparency is unsupported). STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood. PALETTE: cream #FFF8EE, tea brown #C98A55, outline brown #3A2516, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB, plus a warm tomato red. NEGATIVE: no text, no letters, no logos, no watermark, no UI, no photorealism, no 3D render, no cable lines extending out of frame, no background scenery.
+Game sprite of a chubby cute Formosan black bear with a cream V-shaped chest mark riding a small round pink delivery scooter with a honey-gold insulated delivery box on the back, wearing a cream open-face helmet with goggles. Side view facing right, leaning forward slightly as if speeding off, joyful face, two short speed lines behind. Single subject centred with generous padding, nothing else in frame. Transparent background (or plain solid white background if transparency is unsupported). STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no brand names, no license plate text, no ground shadow, no background scenery.
 ```
 
-#### P2 Stock piles (3 fill states each) — `prop_leaves_1.png`, `prop_leaves_2.png`, `prop_leaves_3.png`, `prop_cups_1.png`, `prop_cups_2.png`, `prop_cups_3.png`
-Ask for one sheet, then crop it into the six files:
+#### C4 Managers (portrait badges) — `mgr_ingr.png`, `mgr_prep.png`, `mgr_store.png`
+Generate one, then attach it as reference for the other two:
+- `mgr_prep.png`: replace the role with "the bar manager: pink headband, sleeves rolled up, holding a drink shaker, confident wink"
+- `mgr_store.png`: replace with "the shop-front manager: headset with microphone, honey-gold vest, holding a phone, energetic grin"
 ```
-Game prop sheet, six items in a neat 3×2 grid with lots of space between them, all the same scale. Top row: a wicker basket of fresh green tea leaves, small amount; the same basket half full; the same basket overflowing with a heap of leaves. Bottom row: a wooden tray with one bubble tea cup; the same tray with four cups; the same tray piled high with many cups. The cups are clear plastic with milk tea, black tapioca pearls and pink straws. Front side view. Transparent background (or plain solid white background if transparency is unsupported). STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size, cute and cozy mood. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3. NEGATIVE: no text, no letters, no logos, no watermark, no UI, no photorealism, no 3D render, no background scenery.
-```
-
-### Icons — `icon_sheet.png`, cropped into `icon_coin.png`, `icon_star.png`, `icon_leaf.png`, `icon_cup.png`, `icon_pearl.png`, `icon_moon.png`
-```
-Game UI icon sheet, six icons in a neat 3×2 grid with lots of space between them, all the same size, each centred in its cell: a shiny gold coin with a simple tea-leaf emblem; a plump golden star; a single fresh green tea leaf; a bubble tea cup with black pearls and a pink straw; one glossy black tapioca pearl with a white highlight; a crescent moon with a small sleeping cloud. Front view, bold readable silhouettes. Transparent background (or plain solid white background if transparency is unsupported). STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, subtle top-left lighting, clean and readable at small phone size. PALETTE: cream #FFF8EE, tea brown #C98A55, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no photorealism, no 3D render, no background.
+Square game portrait badge of a wise chubby Formosan black bear with a cream V-shaped chest mark and a short grey muzzle, the ingredient-floor manager: round glasses, a pencil behind one ear, holding a clipboard, calm confident smile. Head and shoulders, three-quarter view, centred inside a simple round cream badge frame with a wobbly dark-brown ink outline. Transparent background (or plain solid white background if transparency is unsupported). STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves.
 ```
 
----
+### Props and icons (transparent)
 
-## Priority P1 — polish (do these after P0 is in the game)
-
-### K1 Title key art — `key_title.png` (portrait 9:16, opaque)
+#### P1 Service lift box — `prop_lift.png`
 ```
-Vertical mobile game title screen illustration: a lush Taiwanese tea mountain at golden morning light, curving green tea terraces climbing up to cloud-wrapped peaks, a little red cable-car gondola gliding down the slope towards a charming bubble tea shop with a pink-and-cream awning at the foot of the mountain. In the foreground a chubby cute Formosan black bear with a cream V-shaped chest mark in a pink apron proudly holds up a giant bubble tea with a pink straw. The top third of the image is open sky with soft clouds, left empty for a logo. The bottom fifth is calm and simple for a start button. STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, warm top-left sunlight, cute and cozy mood. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB, misty mountain green #7FA88A. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no heavy gradients, no mining equipment.
+Game sprite of a small cute wooden service-lift box (dumbwaiter) with a little brass handle and a rope on top, open front showing a crate of tea leaves, tapioca pearls and a milk bottle inside. Front-side view, centred, generous padding, nothing else in frame. Transparent background (or plain solid white background if transparency is unsupported). STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no background scenery.
 ```
 
-### K2 Night shift — `key_night.png` (portrait 9:16, opaque; shown on the end-of-day / night-income screen)
+#### P2 Stock piles (sheet → crop into 6 files) — `prop_ingr_1/2/3.png`, `prop_cups_1/2/3.png`
 ```
-Vertical mobile game illustration of the same Taiwanese tea mountain and small bubble tea shop at night: deep indigo sky, a big soft moon, stars, warm glowing lanterns along the tea terraces, the shop's windows glowing warmly, the little red gondola carrying a basket down the slope. In the foreground a wise chubby Formosan black bear with a cream V-shaped chest mark, wearing a straw hat and round glasses, sits at the shop counter counting a small pile of gold coins with a contented smile, a sleepy bear barista dozing beside him. The middle third is calm and slightly darker, left open for a results panel. STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step, warm lantern light against cool night, cozy peaceful mood. PALETTE: deep indigo #2E2A4F, lantern gold #FFC83D, cream #FFF8EE, tea brown #C98A55, outline brown #3A2516, strawberry pink #FF8FA3, matcha green #6DBB4F. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no mining equipment.
-```
-
-### K3 App icon — `app_icon.png` (1:1)
-```
-Mobile game app icon: the face of a chubby cute Formosan black bear with a cream V-shaped chest mark, happily sipping a bubble tea with a pink straw, a small green tea leaf tucked behind one ear, filling most of a rounded square, on a solid strawberry-pink background with a soft cream circle behind the head. Bold, simple, readable at 64 pixels. STYLE: flat 2D vector cartoon game art, chunky rounded shapes, thick dark-brown outlines (#3A2516), flat colour fills with one soft cel-shade step. PALETTE: strawberry pink #FF8FA3, cream #FFF8EE, tea brown #C98A55, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F. NEGATIVE: no text, no letters, no logos, no watermark, no photorealism, no 3D render, no border, no app-store frame.
+Game prop sheet, six items in a neat 3×2 grid with lots of space between them, all the same scale. Top row: a small wooden crate with a few mixed bubble-tea ingredients (tea leaves, tapioca pearls); the same crate half full; the same crate overflowing. Bottom row: a wooden tray with one bubble tea cup; the same tray with four cups; the same tray piled high with many cups. Cups are clear with milk tea, black tapioca pearls and pink straws. Front side view. Transparent background (or plain solid white background if transparency is unsupported). STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no background scenery.
 ```
 
----
+#### P3 Icons (sheet → crop into 6 files) — `icon_coin/star/cup/pearl/moon/lift.png`
+```
+Game UI icon sheet, six icons in a neat 3×2 grid with lots of space between them, all the same size, each centred in its cell: a gold coin with a simple tea-leaf emblem; a plump golden star; a bubble tea cup with black pearls and a pink straw; one glossy black tapioca pearl with a white highlight; a crescent moon with a small sleeping cloud; a small wooden service-lift box. Front view, bold readable silhouettes. Transparent background (or plain solid white background if transparency is unsupported). STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no background.
+```
+
+## P1 — polish (after P0 is in the game)
+
+#### K1 Title key art — `key_title.png` (portrait 9:16, opaque)
+```
+Vertical mobile game title illustration: a charming narrow Taiwanese bubble tea shop building shown as a cutaway dollhouse, the sunny storefront with a pink-and-cream awning at the top, a busy bar floor below it, and cosy ingredient rooms stacked underneath (tea urns, a pot of pearls, milk cans), connected by a little wooden service lift. In the foreground a chubby cute Formosan black bear with a cream V-shaped chest mark in a pink apron proudly holds up a giant bubble tea with a pink straw. The top third is open sky with soft clouds, left empty for a logo; the bottom fifth calm for a start button. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no mining equipment.
+```
+
+#### K2 Night shift — `key_night.png` (portrait 9:16, opaque; end-of-day screen)
+```
+Vertical mobile game illustration of the same little bubble tea shop at night: deep indigo sky, a big soft moon and stars, the shop windows glowing warmly, lanterns on the awning. Inside at the counter a wise chubby Formosan black bear with a cream V-shaped chest mark, round glasses and a pencil behind one ear counts a small pile of gold coins with a contented smile, while a sleepy bear barista dozes beside him. The middle third is calm and slightly darker, open for a results panel. Palette shifted to night: deep indigo #2E2A4F with lantern gold #FFC83D accents. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no mining equipment.
+```
+
+#### K3 App icon — `app_icon.png` (1:1)
+```
+Mobile game app icon: the face of a chubby cute Formosan black bear with a cream V-shaped chest mark, happily shaking a bubble tea in a silver shaker, a pink straw sticking out, filling most of a rounded square, on a solid strawberry-pink background with a soft cream circle behind the head. Bold, simple, readable at 64 pixels. STYLE: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese bubble-tea-shop theme. PALETTE: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. NEGATIVE: no text, no letters, no numbers, no logos, no watermark, no signature, no UI, no photorealism, no 3D render, no glossy plastic, no heavy gradients, no mining helmets, no pickaxes, no mine carts, no ore, no rocky caves, no border, no app-store frame.
+```
 
 ## Checklist
 
 | # | File | Priority | Done |
 |---|---|---|---|
 | 0 | style_tile.png | P0 (reference) | ☐ |
-| B1–B6 | band_terrace_1/2/3, band_terrace_locked, band_bar, band_storefront | P0 | ☐ |
-| C1 | char_picker_walk, char_picker_pick | P0 | ☐ |
+| B1–B2 | band_storefront, band_prep | P0 | ☐ |
+| B3–B9 | band_ingr_1 … band_ingr_6, band_ingr_locked | P0 | ☐ |
+| C1 | char_helper_walk, char_helper_work | P0 | ☐ |
 | C2 | char_barista_walk, char_barista_shake | P0 | ☐ |
 | C3 | char_rider | P0 | ☐ |
-| C4 | mgr_garden, mgr_bar, mgr_delivery | P0 | ☐ |
-| P1 | prop_gondola | P0 | ☐ |
-| P2 | prop_leaves_1–3, prop_cups_1–3 | P0 | ☐ |
-| Icons | icon_coin/star/leaf/cup/pearl/moon | P0 | ☐ |
+| C4 | mgr_ingr, mgr_prep, mgr_store | P0 | ☐ |
+| P1–P3 | prop_lift, prop_ingr_1–3, prop_cups_1–3, icon_coin/star/cup/pearl/moon/lift | P0 | ☐ |
 | K1–K3 | key_title, key_night, app_icon | P1 | ☐ |
 
-**For the design document (素材來源與授權):** record the tool, model and version, date, and the tool's commercial-use terms for each batch. Keep the prompts (this file) as evidence.
+**For the design document (素材來源與授權):** record tool, model and version, date, and the tool's commercial-use terms per batch. Keep this file as evidence of the prompts.
