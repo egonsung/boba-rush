@@ -2,8 +2,9 @@
 // logic.js — 純遊戲邏輯（不碰 DOM）。main.js 與 tools/sim.mjs 共用。
 // Pure game model: save data, one business day (state + step), player actions.
 //
-// 生產鏈：食材 ingr（下，可多層）→ 吧台 prep（中）→ 店面 store（上，賣出換錢）
-// 存檔 save：跨天保留的東西（天數、現金、等級、店長、解鎖、庫存）
+// 生產鏈：備料站 ingr（下，2×3 格，每站一款飲料）→ 吧台 prep（中）→ 店面 store（上，賣出換錢）
+// 翻修 tier：決定能開幾個備料站、賣出價格倍率
+// 存檔 save：跨天保留的東西（天數、現金、等級、店長、解鎖、翻修、庫存）
 // 狀態 state：一天之內的東西（計時、當天營收、特效佇列）
 // ============================================================
 import { CONFIG } from './config.js';
@@ -15,8 +16,9 @@ const tri = (x) => { x -= Math.floor(x); return x < 0.5 ? x * 2 : 2 - x * 2; }; 
 // ============================================================
 export function newSave(cfg = CONFIG) {
   return {
-    v: 1,
+    v: 2,
     day: 1,
+    tier: 0,              // 翻修等級（0 = 路邊攤）
     cash: 0,
     lifetime: 0,          // 累計營收
     bestDay: 0,           // 單日最高營收
@@ -28,20 +30,25 @@ export function newSave(cfg = CONFIG) {
   };
 }
 
-// 舊存檔或設定變動（例如新增樓層）時補齊欄位
+// 舊存檔或設定變動時補齊欄位。v1（v0.2 樓層版）→ v2：依已開的站數補上翻修等級
 export function migrateSave(raw, cfg = CONFIG) {
   const base = newSave(cfg);
-  if (!raw || raw.v !== 1) return base;
-  const s = { ...base, ...raw };
+  if (!raw || (raw.v !== 1 && raw.v !== 2)) return base;
+  const s = { ...base, ...raw, v: 2 };
   s.ingr = cfg.ingredients.map((_, i) => ({ ...base.ingr[i], ...(raw.ingr?.[i] || {}) }));
   s.prep = { ...base.prep, ...raw.prep };
   s.store = { ...base.store, ...raw.store };
+  const opened = s.ingr.filter((g) => g.unlocked).length;
+  const tiers = cfg.renovation.tiers;
+  if (raw.tier === undefined) s.tier = Math.max(0, tiers.findIndex((t) => t.slots >= opened));
+  s.tier = Math.min(s.tier, tiers.length - 1);
   return s;
 }
 
 // 把一天結束後的狀態寫回存檔
 export function writeSave(s, save) {
   save.cash = s.cash;
+  save.tier = s.tier;
   s.ingr.forEach((st, i) => Object.assign(save.ingr[i], { level: st.level, manager: st.manager, unlocked: st.unlocked, buffer: st.buffer }));
   Object.assign(save.prep, { level: s.prep.level, manager: s.prep.manager, buffer: s.prep.buffer });
   Object.assign(save.store, { level: s.store.level, manager: s.store.manager });
@@ -77,6 +84,7 @@ export function createDay(save, cfg = CONFIG) {
     timeLeft: cfg.day.duration,
     elapsed: 0,
     cash: save.cash,
+    tier: save.tier,
     earned: 0,                  // 今天營收（計星用）
     boostLeft: 0, boostsUsed: 0,
     rescueUsed: false,
@@ -93,6 +101,18 @@ export function createDay(save, cfg = CONFIG) {
 export const stations = (s) => [...s.ingr, s.prep, s.store];
 export const byId = (s, id) => stations(s).find((st) => st.id === id);
 export const stationCfg = (s, st) => (st.kind === 'ingr' ? s.cfg.ingredients[st.idx] : s.cfg[st.kind]);
+
+// ---------- 翻修 ----------
+export const tierCfg = (s, t = s.tier) => s.cfg.renovation.tiers[t];
+export const nextTier = (s) => s.cfg.renovation.tiers[s.tier + 1] || null;
+export const slots = (s) => tierCfg(s).slots;
+export const sellMult = (s) => tierCfg(s).sellMult;
+// 這一站能不能開：要有空位、而且前一站已經開了（依序開）
+export function canUnlock(s, g) {
+  if (g.unlocked || g.idx >= slots(s)) return false;
+  return g.idx === 0 || s.ingr[g.idx - 1].unlocked;
+}
+export const nextUnlock = (s) => s.ingr.find((g) => !g.unlocked) || null;
 
 // ============================================================
 // 數值公式
@@ -121,8 +141,8 @@ export const ingrStock = (s) => s.ingr.reduce((a, g) => a + g.buffer, 0);
 // ============================================================
 export function gaugeSpeed(s, st) {
   const g = s.cfg.gauge;
-  const floor = st.kind === 'ingr' ? st.idx * g.speedPerFloor : 0;
-  return Math.min(g.maxSpeed, g.baseSpeed + floor + g.speedPerLevel * (st.level - 1));
+  const tierUp = st.kind === 'ingr' ? st.idx * g.speedPerStation : 0;
+  return Math.min(g.maxSpeed, g.baseSpeed + tierUp + g.speedPerLevel * (st.level - 1));
 }
 export const needlePos = (st) => tri(st.needle);
 export const inZone = (s, st) => Math.abs(needlePos(st) - 0.5) <= s.cfg.gauge.zone / 2;
@@ -142,7 +162,7 @@ function startCycle(s, st, perfect) {
   if (st.kind === 'ingr') {
     st.amount = cap;
   } else if (st.kind === 'prep') {
-    // 升降梯從最深的樓層開始收（最值錢的先拿）
+    // 吧台先拿最高級的備料（最值錢的先做）
     let need = cap, took = 0;
     for (let i = s.ingr.length - 1; i >= 0 && need > 0; i--) {
       const g = s.ingr[i];
@@ -159,7 +179,7 @@ function startCycle(s, st, perfect) {
 }
 
 function finishCycle(s, st) {
-  if (st.kind === 'store') addIncome(s, st.amount * (s.boostLeft > 0 ? s.cfg.boost.mult : 1), st.id);
+  if (st.kind === 'store') addIncome(s, st.amount * sellMult(s) * (s.boostLeft > 0 ? s.cfg.boost.mult : 1), st.id);
   else st.buffer += st.amount;
   st.amount = 0;
 }
@@ -221,12 +241,22 @@ export function tap(s, st, forcePerfect) {
   return { ok: true, perfect };
 }
 
-export function upgrade(s, st) {
-  const c = upgradeCost(s, st);
-  if (s.cash < c || !st.unlocked) return false;
-  s.cash -= c; st.level++; s.stats.upgrades++;
-  const milestone = s.cfg.milestones.some((m) => m.level === st.level);
-  s.fx.push({ type: 'upgrade', id: st.id, milestone });
+// 連升 n 級的總價（升級面板的 ×10 按鈕）
+export function upgradeCostN(s, st, n) {
+  const c = stationCfg(s, st);
+  let sum = 0;
+  for (let k = 0; k < n; k++) sum += Math.round(c.cost * Math.pow(c.costGrowth, st.level - 1 + k));
+  return sum;
+}
+
+export function upgrade(s, st, n = 1) {
+  if (!st.unlocked || s.cash < upgradeCostN(s, st, n)) return false;
+  let milestone = false;
+  for (let k = 0; k < n; k++) {
+    s.cash -= upgradeCost(s, st); st.level++; s.stats.upgrades++;
+    if (s.cfg.milestones.some((m) => m.level === st.level)) milestone = true;
+  }
+  s.fx.push({ type: 'upgrade', id: st.id, milestone, n });
   return true;
 }
 
@@ -240,10 +270,34 @@ export function hire(s, st) {
 
 export function unlock(s, g) {
   const c = stationCfg(s, g).unlockCost;
-  if (g.unlocked || s.cash < c) return false;
+  if (!canUnlock(s, g) || s.cash < c) return false;
   s.cash -= c; g.unlocked = true; s.stats.unlocks++;
   s.fx.push({ type: 'unlock', id: g.id });
   return true;
+}
+
+export function renovate(s) {
+  const t = nextTier(s);
+  if (!t || s.cash < t.cost) return false;
+  s.cash -= t.cost; s.tier++; s.stats.renovations = (s.stats.renovations || 0) + 1;
+  s.fx.push({ type: 'renovate', id: 'store', tier: s.tier });
+  return true;
+}
+
+// 下一個大目標（結算畫面、提示用）：開新飲料 or 翻修 or 分店預告
+export function nextGoal(s) {
+  const g = nextUnlock(s);
+  if (g && g.idx < slots(s)) return { type: 'unlock', name: stationCfg(s, g).name, cost: stationCfg(s, g).unlockCost };
+  const t = nextTier(s);
+  if (t) return { type: 'renovate', name: t.name, cost: t.cost };
+  return { type: 'branch', name: s.cfg.renovation.branchTeaser, cost: 0 };
+}
+
+// 備料區「瓶頸」標在升級最划算的那一站（每花 1 元多出最多產量）
+export function bestIngr(s) {
+  return s.ingr.filter((g) => g.unlocked)
+    .map((g) => ({ g, v: (amountPerCycle(s, g, g.level + 1) - amountPerCycle(s, g)) / upgradeCost(s, g) }))
+    .sort((a, b) => b.v - a.v)[0].g;
 }
 
 // ============================================================
@@ -270,7 +324,7 @@ export function starBonus(s) {
 }
 
 // 夜班：只有「整條鏈都有店長」才會賺；收益 = 最慢一段的產能 × 夜班秒數
-export function nightRate(s) { return throughput(s, true).min; }
+export function nightRate(s) { return throughput(s, true).min * sellMult(s); }
 export function nightIncome(s) { return Math.round(nightRate(s) * s.cfg.night.seconds); }
 
 // 離線收益（重新打開遊戲時）

@@ -1,6 +1,7 @@
 // ============================================================
 // tools/sim.mjs — 數值模擬：每種玩家模型連續玩 N 天（存檔延續），看每天營收與星等
-// Usage: node tools/sim.mjs [runs] [days]
+// Usage: node tools/sim.mjs [runs] [days] ['{JSON config override}']   ONLY=good,great 只跑指定模型
+// unlocks 欄：s2 = 開了第 3 個備料站（index 2），R1 = 翻修到第 1 級
 // ============================================================
 import { CONFIG } from '../js/config.js';
 import * as L from '../js/logic.js';
@@ -15,8 +16,10 @@ const PROFILES = {
 };
 
 function act(s, P, log) {
-  const next = s.ingr.find((g) => !g.unlocked);
-  if (next && s.cash >= L.stationCfg(s, next).unlockCost) { L.unlock(s, next); log.push(`${s.elapsed | 0}s unlock ${next.idx}`); return true; }
+  const next = L.nextUnlock(s);
+  if (next && L.canUnlock(s, next) && s.cash >= L.stationCfg(s, next).unlockCost) { L.unlock(s, next); log.push(`${s.elapsed | 0}s unlock ${next.idx}`); return true; }
+  const nt = L.nextTier(s);
+  if (nt && s.cash >= nt.cost) { L.renovate(s); log.push(`${s.elapsed | 0}s reno ${s.tier}`); return true; }
   if (s.elapsed >= P.mgrAfter || s.day > 1) {
     for (const st of L.stations(s)) {
       if (st.manager || !st.unlocked) continue;
@@ -24,13 +27,10 @@ function act(s, P, log) {
     }
   }
   const tp = L.throughput(s);
-  let target;
-  if (tp.bottleneck === 'ingr') {
-    target = s.ingr.filter((g) => g.unlocked)
-      .map((g) => ({ g, v: (L.amountPerCycle(s, g, g.level + 1) - L.amountPerCycle(s, g)) / L.upgradeCost(s, g) }))
-      .sort((a, b) => b.v - a.v)[0].g;
-  } else target = s[tp.bottleneck];
-  const saving = next && s.cash > L.stationCfg(s, next).unlockCost * 0.6;
+  const target = tp.bottleneck === 'ingr' ? L.bestIngr(s) : s[tp.bottleneck];
+  // 存錢：下一個大目標（開站 / 翻修）已經存到 60% 就先不升級
+  const goal = L.nextGoal(s);
+  const saving = goal.type !== 'branch' && s.cash > goal.cost * 0.6;
   if (!saving && s.cash >= L.upgradeCost(s, target)) { L.upgrade(s, target); return true; }
 
   const order = [s.store, s.prep, ...s.ingr.slice().reverse()];
@@ -68,6 +68,8 @@ const merge = (a, b) => { for (const k in b) (b[k] && typeof b[k] === 'object' &
 if (process.argv[4]) merge(CONFIG, JSON.parse(process.argv[4]));
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+const pct = (a, q) => a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * q))];
+const calib = {};   // CALIB=1：依玩家模型的營收分佈建議每天的星等門檻
 for (const [name, P] of Object.entries(PROFILES)) {
   if (ONLY && !ONLY.includes(name)) continue;
   const perDay = Array.from({ length: DAYS }, () => ({ e: [], st: [], n: [] }));
@@ -76,7 +78,7 @@ for (const [name, P] of Object.entries(PROFILES)) {
     const save = L.newSave();
     for (let d = 0; d < DAYS; d++) {
       const res = playDay(save, P);
-      perDay[d].e.push(res.earned); perDay[d].st.push(res.stars); perDay[d].n.push(res.night);
+      perDay[d].e.push(res.earned); ((calib[name] ||= [])[d] ||= []).push(res.earned); perDay[d].st.push(res.stars); perDay[d].n.push(res.night);
       if (r === 0) (sample ||= []).push(res);
     }
   }
@@ -86,6 +88,15 @@ for (const [name, P] of Object.entries(PROFILES)) {
     const dist = [0, 1, 2, 3].map((k) => (d.st.filter((x) => x === k).length / N * 100) | 0).join('/');
     console.log(`  day${i + 1} earned p50 ${String(med(d.e) | 0).padStart(9)}  night ${String(med(d.n) | 0).padStart(8)}  targets ${t.join('/')}  stars% 0/1/2/3 ${dist}`);
   });
-  console.log('  unlocks by day:', sample.map((d, i) => `d${i + 1}:` + d.log.filter((x) => x.includes('unlock')).map((x) => x.split(' ').pop()).join('+')).join(' '));
+  console.log('  unlocks by day:', sample.map((d, i) => `d${i + 1}:` + d.log.filter((x) => x.includes('unlock') || x.includes('reno')).map((x) => x.split(' ').slice(1).join('').replace('unlock', 's').replace('reno', 'R')).join('+')).join(' '));
   console.log('  sample final:', sample[DAYS - 1].levels);
+}
+
+// 建議門檻：1★ = 第一次玩的 p25、2★ = 休閒的 p50、3★ = 熟練的 p70（取 2 位有效數字）
+if (process.env.CALIB && calib.first && calib.casual && calib.good) {
+  const r2 = (v) => { const k = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / k) * k; };
+  console.log('\nsuggested day.targets.table:');
+  for (let d = 0; d < DAYS; d++) {
+    console.log(`  [${[pct(calib.first[d], 0.25), pct(calib.casual[d], 0.5), pct(calib.good[d], 0.7)].map(r2).join(', ')}],`);
+  }
 }

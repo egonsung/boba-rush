@@ -1,26 +1,31 @@
 // ============================================================
-// scene.js — 店面剖面場景：每一層一條「帶」(band)
-//   上：店面 store（外送出去賣）  中：吧台 prep（搖飲料）  下：食材 ingr 樓層（越下面越高級）
-//   左側：送料升降梯（吧台每一輪會下去收食材再上來）
-// 只負責「畫」，遊戲規則在 logic.js。
+// scene.js — 店面剖面（一個畫面，不捲動）
+//   上 25%：店面 store（客人排隊 → 收銀 → 賣出）
+//   中 25%：吧台 prep（搖飲料、封口）
+//   下 50%：備料區 2×3 格，每格一個備料站 = 菜單上的一款飲料
+// 只負責「畫」，遊戲規則在 logic.js。背景圖依翻修等級切換（缺圖時往下一級找，最後用底色）。
 // ============================================================
 import { CONFIG } from './config.js';
 import * as L from './logic.js';
 import { PLACEHOLDER, sprite } from './icons.js';
 
-const BAND_BG = {
-  store: 'band_storefront.png', prep: 'band_prep.png',
-  ingr: (i) => `band_ingr_${i + 1}.png`, locked: 'band_ingr_locked.png',
+// 角色分工（美術 prompt 用同一份名單，見 docs/art-prompts.md）
+export const CAST = {
+  store: { file: 'char_cashier.png', ph: () => PLACEHOLDER.person('#E2647C', '#5A3A22', true) },
+  prep: { file: 'char_barista.png', ph: () => PLACEHOLDER.person('#6DBB4F', '#2B1D14') },
+  ingr: [
+    { file: 'char_st1.png', ph: () => PLACEHOLDER.bear('#F6E7D2') },
+    { file: 'char_st2.png', ph: () => PLACEHOLDER.person('#C98A55', '#DDD', false, true) },
+    { file: 'char_st3.png', ph: () => PLACEHOLDER.cat() },
+    { file: 'char_st4.png', ph: () => PLACEHOLDER.pangolin() },
+    { file: 'char_st5.png', ph: () => PLACEHOLDER.bird() },
+    { file: 'char_st6.png', ph: () => PLACEHOLDER.monkey() },
+  ],
 };
-// 沒有素材時的底色（每層一個顏色，越下面越深）
-const FALLBACK_BG = {
-  store: 'linear-gradient(#BFE6F2 0 62%, #E9D6BE 62%)',
-  prep: 'linear-gradient(#FFF1DD 0 78%, #C98A55 78%)',
-  ingr: ['#F3E2C8', '#EDD7BB', '#E5F0F4', '#E8D0B4', '#E8DDF0', '#DDEBD9'],
-};
+const CUSTOMERS = 6;
 
 export const els = {};       // id → DOM 參考
-let sceneEl, liftEl, cache = new Map();
+let sceneEl, cache = new Map(), custShift = 0;
 
 const setText = (el, key, t) => { if (cache.get(key) !== t) { cache.set(key, t); el.textContent = t; } };
 const setHTML = (el, key, h) => { if (cache.get(key) !== h) { cache.set(key, h); el.innerHTML = h; } };
@@ -32,199 +37,243 @@ export function fmt(n) {
   return (n / 1e8).toFixed(n < 1e9 ? 1 : 0) + '億';
 }
 
+// 卡片上空間小：1,000–9,999 寫成「1.3千」
+const fmtShort = (n) => (n >= 1000 && n < 10000 ? (Math.floor(n / 100) / 10) + '千' : fmt(n));
+
+// 背景：bg_<zone>_t<翻修等級>.png，缺圖往下一級找，最後是底色
+const FALLBACK_BG = {
+  store: 'linear-gradient(#CFE9F1 0 58%, #E9D6BE 58%)',
+  prep: 'linear-gradient(#FFF1DD 0 74%, #C98A55 74%)',
+  stations: 'linear-gradient(#F3E2C8, #E8D0B4)',
+};
+function bgFor(zone, tier) {
+  const layers = [];
+  for (let t = tier; t >= 0; t--) layers.push(`url(assets/bg_${zone}_t${t + 1}.png) center/cover no-repeat`);
+  return [...layers, FALLBACK_BG[zone]].join(', ');
+}
+export function applyTierArt(S) {
+  els.store.band.style.background = bgFor('store', S.tier);
+  els.prep.band.style.background = bgFor('prep', S.tier);
+  els.zoneSt.style.background = bgFor('stations', S.tier);
+}
+
+// ---------- 共用：量表 ----------
+const gaugeHTML = (zone) => `<div class="gauge"><div class="zone" style="left:${(0.5 - zone / 2) * 100}%;width:${zone * 100}%"></div>
+  <div class="prog"></div><div class="needle"></div><div class="gauge-msg"></div><div class="mgr-timer"></div></div>`;
+
+// 點站點：按下瞬間判定時機，放開時沒移動才算數（避免誤觸）
+function bindTap(root, S, st, handlers) {
+  let down = null;
+  root.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('button')) return;
+    down = { x: ev.clientX, y: ev.clientY, t: performance.now(), perfect: L.inZone(S, st) };
+  });
+  root.addEventListener('pointerup', (ev) => {
+    if (!down) return;
+    const moved = Math.hypot(ev.clientX - down.x, ev.clientY - down.y);
+    if (moved < 12 && performance.now() - down.t < 500) handlers.tap(st.id, down.perfect);
+    down = null;
+  });
+  root.addEventListener('pointercancel', () => (down = null));
+}
+
+const q = (root, s) => root.querySelector(s);
+function refs(root) {
+  return {
+    band: root, lv: q(root, '.lv'), sub: q(root, '.b-sub'), bn: q(root, '.tag-bn'),
+    gauge: q(root, '.gauge'), zone: q(root, '.zone'), needle: q(root, '.needle'), prog: q(root, '.prog'),
+    msg: q(root, '.gauge-msg'), mgrTimer: q(root, '.mgr-timer'),
+    worker: q(root, '.worker'), stock: q(root, '.stock'), up: q(root, '.up'), mgrBadge: q(root, '.mgr-badge'),
+  };
+}
+
 // ---------- 建立場景 ----------
 export function buildScene(S, handlers) {
   sceneEl = document.getElementById('scene');
   sceneEl.innerHTML = '';
   cache = new Map();
   const zone = CONFIG.gauge.zone;
+  const mgrBadge = `<div class="mgr-badge hidden">${sprite('icon_manager.png', PLACEHOLDER.mgrBadge)}</div>`;
+  const upBtn = '<button class="up" aria-label="升級"></button>';
 
-  const band = (st) => {
-    const c = L.stationCfg(S, st);
-    const isIngr = st.kind === 'ingr';
-    const b = document.createElement('div');
-    b.className = `band band-${st.kind}`;
-    b.id = 'band-' + st.id;
-    const bgFile = isIngr ? BAND_BG.ingr(st.idx) : BAND_BG[st.kind];
-    const fb = isIngr ? FALLBACK_BG.ingr[st.idx % FALLBACK_BG.ingr.length] : FALLBACK_BG[st.kind];
-    b.style.background = `url(assets/${bgFile}) center/cover no-repeat, ${fb}`;
+  // ===== 上：店面 =====
+  const store = document.createElement('div');
+  store.className = 'band band-store';
+  store.innerHTML = `
+    <div class="b-label"><span class="b-name">店面</span><span class="tier-chip"></span><span class="lv"></span><span class="b-sub"></span><span class="tag-bn hidden">瓶頸</span></div>
+    ${gaugeHTML(zone)}
+    <div class="queue">${[0, 1, 2].map((k) => `<div class="cust c${k}"></div>`).join('')}</div>
+    <div class="counter">${sprite('prop_cups.png', PLACEHOLDER.cupsPile)}<span class="stock hidden"></span></div>
+    <div class="worker">${sprite(CAST.store.file, CAST.store.ph())}</div>
+    <div class="side">${upBtn}${mgrBadge}</div>
+    <button class="reno"></button>`;
+  sceneEl.appendChild(store);
+  els.store = refs(store);
+  els.store.reno = q(store, '.reno');
+  els.store.tier = q(store, '.tier-chip');
+  els.store.custs = [...store.querySelectorAll('.cust')];
+  bindTap(store, S, S.store, handlers);
+  els.store.up.addEventListener('click', () => handlers.openSheet('store'));
+  els.store.reno.addEventListener('click', () => handlers.renovate());
 
-    const workerHTML = st.kind === 'ingr'
-      ? sprite('char_helper_walk.png', PLACEHOLDER.helper, 'pose-walk') + sprite('char_helper_work.png', PLACEHOLDER.helper, 'pose-work')
-      : st.kind === 'prep'
-        ? sprite('char_barista_walk.png', PLACEHOLDER.barista, 'pose-walk') + sprite('char_barista_shake.png', PLACEHOLDER.barista, 'pose-work')
-        : sprite('char_rider.png', PLACEHOLDER.rider, 'pose-walk');
-    const pileHTML = st.kind === 'ingr'
-      ? [1, 2, 3].map((k) => sprite(`prop_ingr_${k}.png`, PLACEHOLDER.ingrPile, `pile-${k}`)).join('')
-      : st.kind === 'store'
-        ? [1, 2, 3].map((k) => sprite(`prop_cups_${k}.png`, PLACEHOLDER.cupsPile, `pile-${k}`)).join('')
-        : '';
-    const mgrFile = { ingr: 'mgr_ingr.png', prep: 'mgr_prep.png', store: 'mgr_store.png' }[st.kind];
+  // ===== 中：吧台 =====
+  const prep = document.createElement('div');
+  prep.className = 'band band-prep';
+  prep.innerHTML = `
+    <div class="b-label"><span class="b-name">吧台</span><span class="lv"></span><span class="b-sub"></span><span class="tag-bn hidden">瓶頸</span></div>
+    ${gaugeHTML(zone)}
+    <div class="tray">${sprite('prop_tray.png', PLACEHOLDER.tray)}<span class="stock hidden"></span></div>
+    <div class="worker">${sprite(CAST.prep.file, CAST.prep.ph())}</div>
+    <div class="sealer">${sprite('prop_sealer.png', PLACEHOLDER.sealer)}</div>
+    <div class="side">${upBtn}${mgrBadge}</div>`;
+  sceneEl.appendChild(prep);
+  els.prep = refs(prep);
+  bindTap(prep, S, S.prep, handlers);
+  els.prep.up.addEventListener('click', () => handlers.openSheet('prep'));
 
-    b.innerHTML = `
-      <div class="b-label"><span class="b-name">${c.name}</span><span class="lv"></span><span class="b-sub"></span><span class="tag-bn hidden">瓶頸</span></div>
-      <div class="gauge"><div class="zone" style="left:${(0.5 - zone / 2) * 100}%;width:${zone * 100}%"></div>
-        <div class="prog"></div><div class="needle"></div><div class="gauge-msg"></div><div class="mgr-timer"></div></div>
-      ${pileHTML ? `<div class="pile">${pileHTML}<span class="stock hidden"></span></div>` : ''}
-      <div class="worker">${workerHTML}</div>
-      <div class="side">
-        <button class="up"></button>
-        <button class="hire"></button>
-        <div class="mgr-badge hidden">${sprite(mgrFile, PLACEHOLDER.mgr('#FFC83D'))}</div>
+  // ===== 下：備料區 2×3 =====
+  const zoneSt = document.createElement('div');
+  zoneSt.className = 'zone-stations';
+  sceneEl.appendChild(zoneSt);
+  els.zoneSt = zoneSt;
+  S.ingr.forEach((g) => {
+    const c = L.stationCfg(S, g);
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="c-head"><span class="b-name">${c.name}</span><span class="lv"></span><span class="tag-bn hidden">瓶頸</span></div>
+      ${gaugeHTML(zone)}
+      <div class="c-art">
+        <div class="prop">${sprite(`prop_st${g.idx + 1}.png`, PLACEHOLDER.station[g.idx])}<span class="stock hidden"></span></div>
+        <div class="worker">${sprite(CAST.ingr[g.idx].file, CAST.ingr[g.idx].ph())}</div>
       </div>
-      ${isIngr && !st.unlocked ? `<div class="lock" style="background:url(assets/${BAND_BG.locked}) center/cover, #D9CBB8"><span class="lock-name">${c.name}</span><button class="btn unlock-btn"></button></div>` : ''}`;
-    sceneEl.appendChild(b);
+      <div class="c-foot"><span class="b-sub"></span>${upBtn}</div>
+      ${mgrBadge}
+      <div class="c-lock"><div class="lock-name">${c.name}</div><div class="lock-why"></div><button class="btn unlock-btn"></button></div>`;
+    zoneSt.appendChild(card);
+    const e = refs(card);
+    e.lock = q(card, '.c-lock'); e.lockWhy = q(card, '.lock-why'); e.unlockBtn = q(card, '.unlock-btn');
+    els[g.id] = e;
+    bindTap(card, S, g, handlers);
+    e.up.addEventListener('click', () => handlers.openSheet(g.id));
+    e.unlockBtn.addEventListener('click', () => handlers.unlock(g.id));
+  });
 
-    const q = (s) => b.querySelector(s);
-    const e = {
-      band: b, lv: q('.lv'), sub: q('.b-sub'), bn: q('.tag-bn'),
-      gauge: q('.gauge'), zone: q('.zone'), needle: q('.needle'), prog: q('.prog'), msg: q('.gauge-msg'), mgrTimer: q('.mgr-timer'),
-      pile: q('.pile'), stock: q('.stock'), worker: q('.worker'),
-      up: q('.up'), hire: q('.hire'), mgrBadge: q('.mgr-badge'),
-      lock: q('.lock'), unlockBtn: q('.unlock-btn'),
-    };
-    els[st.id] = e;
-
-    // 點站點：按下瞬間判定時機，放開時「沒在捲動」才算數（避免捲動誤觸）
-    let down = null;
-    b.addEventListener('pointerdown', (ev) => {
-      if (ev.target.closest('button')) return;
-      down = { x: ev.clientX, y: ev.clientY, t: performance.now(), perfect: L.inZone(S, st) };
-    });
-    b.addEventListener('pointerup', (ev) => {
-      if (!down) return;
-      const moved = Math.hypot(ev.clientX - down.x, ev.clientY - down.y);
-      const quick = performance.now() - down.t < 500;
-      if (moved < 12 && quick) handlers.tap(st.id, down.perfect);
-      down = null;
-    });
-    b.addEventListener('pointercancel', () => (down = null));
-    e.up.addEventListener('click', () => handlers.upgrade(st.id));
-    e.hire.addEventListener('click', () => handlers.hire(st.id));
-    if (e.unlockBtn) e.unlockBtn.addEventListener('click', () => handlers.unlock(st.id));
-  };
-
-  band(S.store);
-  band(S.prep);
-  S.ingr.forEach(band);
-
-  // 升降梯（跨吧台到食材樓層的左側欄）
-  sceneEl.insertAdjacentHTML('beforeend', `<div class="shaft"></div><div class="lift">${sprite('prop_lift.png', PLACEHOLDER.lift)}</div>`);
-  liftEl = sceneEl.querySelector('.lift');
+  custShift = 0;
+  drawCustomers();
+  applyTierArt(S);
 }
 
-export function unlockBand(id) {
-  const e = els[id];
-  if (e.lock) { e.lock.remove(); e.lock = null; }
+// 客人：3 個排隊位置，每賣出一杯就換下一位
+function drawCustomers() {
+  els.store.custs.forEach((el, k) => {
+    const n = ((custShift + k) % CUSTOMERS) + 1;
+    el.innerHTML = sprite(`char_cust${n}.png`, PLACEHOLDER.customer(n));
+  });
 }
-
-// ---------- 角色位置（依這一輪的進度 p 計算）----------
-function workerPose(st, p) {
-  // 回傳 { x: 0~1 (帶寬比例), face: 1 右 / -1 左, work: bool }
-  if (!st.busy) return { x: st.kind === 'store' ? 0.2 : 0.22, face: 1, work: false };
-  if (st.kind === 'ingr') {
-    if (p < 0.3) return { x: 0.22 + (p / 0.3) * 0.36, face: 1, work: false };
-    if (p < 0.7) return { x: 0.58, face: 1, work: true };
-    return { x: 0.58 - ((p - 0.7) / 0.3) * 0.36, face: -1, work: false };
-  }
-  if (st.kind === 'prep') {
-    if (p < 0.5) return { x: 0.2, face: -1, work: false };              // 等升降梯
-    if (p < 0.65) return { x: 0.2 + ((p - 0.5) / 0.15) * 0.38, face: 1, work: false };
-    return { x: 0.58, face: 1, work: true };                             // 搖！
-  }
-  // store：騎出去再騎回來
-  if (p < 0.45) return { x: 0.2 + (p / 0.45) * 0.95, face: 1, work: false };
-  if (p < 0.55) return { x: 1.2, face: 1, work: false };
-  return { x: 1.15 - ((p - 0.55) / 0.45) * 0.95, face: -1, work: false };
+export function serveCustomer() {
+  const front = els.store.custs[0];
+  front.classList.remove('leave'); void front.offsetWidth; front.classList.add('leave');
+  setTimeout(() => { custShift++; drawCustomers(); front.classList.remove('leave'); }, 350);
 }
 
 // ---------- 每幀更新 ----------
+function renderStation(S, st, e, tp, best) {
+  const c = L.stationCfg(S, st);
+  setText(e.lv, st.id + 'lv', 'Lv' + st.level);
+  const amt = L.amountPerCycle(S, st);
+  setText(e.sub, st.id + 'sub', `${st.kind === 'ingr' ? fmtShort(amt) : fmt(amt)}/輪`);
+  const isBn = S.started && tp.bottleneck === st.kind && (st.kind !== 'ingr' || st === best);
+  e.bn.classList.toggle('hidden', !isBn);
+
+  const can = L.canStart(S, st);
+  if (st.busy) {
+    e.prog.style.width = (st.t / c.duration * 100) + '%';
+    e.prog.classList.toggle('perfect', st.perfect);
+    e.needle.style.display = e.zone.style.display = 'none';
+    setText(e.msg, st.id + 'msg', '');
+    e.mgrTimer.style.width = '0';
+  } else {
+    e.prog.style.width = '0';
+    e.zone.style.display = e.needle.style.display = can ? '' : 'none';
+    if (can) e.needle.style.left = (L.needlePos(st) * 100) + '%';
+    setText(e.msg, st.id + 'msg', can ? '' : (st.kind === 'prep' ? '等備料…' : '等飲料…'));
+    e.mgrTimer.style.width = (st.manager && can ? Math.min(1, st.idle / CONFIG.manager.delay) * 100 : 0) + '%';
+  }
+  e.band.classList.toggle('ready', can && !st.busy);
+  e.worker.classList.toggle('working', st.busy);
+
+  // 升級按鈕：買得起就亮
+  const cost = L.upgradeCost(S, st);
+  const ms = L.nextMilestone(CONFIG, st.level);
+  setHTML(e.up, st.id + 'up', `<i>⬆</i><small>${st.kind === 'ingr' ? fmtShort(cost) : fmt(cost)}</small>`);
+  e.up.classList.toggle('no', S.cash < cost);
+  e.up.classList.toggle('ms', !!ms && ms.level === st.level + 1);
+  e.up.classList.toggle('hire-ready', !st.manager && S.cash >= c.managerCost);
+  e.mgrBadge.classList.toggle('hidden', !st.manager);
+}
+
 export function renderScene(S) {
   const tp = L.throughput(S);
-  const firstLocked = S.ingr.find((g) => !g.unlocked);
+  const best = L.bestIngr(S);
+  const slots = L.slots(S);
+  const next = L.nextUnlock(S);
 
-  for (const st of L.stations(S)) {
-    const e = els[st.id];
-    const c = L.stationCfg(S, st);
-    // 只顯示已解鎖 + 下一個要解鎖的樓層
-    if (st.kind === 'ingr' && !st.unlocked) {
-      const show = st === firstLocked;
-      e.band.classList.toggle('hidden', !show);
-      if (show) {
-        setText(e.unlockBtn, st.id + 'ul', `解鎖 ${fmt(c.unlockCost)}`);
+  renderStation(S, S.store, els.store, tp, best);
+  renderStation(S, S.prep, els.prep, tp, best);
+
+  // 店面：做好的飲料數 + 翻修按鈕
+  setText(els.store.tier, 'tier', L.tierCfg(S).name);
+  const drinks = S.prep.buffer;
+  els.store.stock.classList.toggle('hidden', drinks < 1);
+  setText(els.store.stock, 'stk-store', fmt(drinks));
+  const nt = L.nextTier(S);
+  if (nt) {
+    setHTML(els.store.reno, 'reno', `翻修：${nt.name}<b>${fmt(nt.cost)}</b>`);
+    els.store.reno.classList.toggle('no', S.cash < nt.cost);
+    els.store.reno.classList.remove('teaser');
+  } else {
+    setHTML(els.store.reno, 'reno', `${CONFIG.renovation.branchTeaser}<b>即將開幕</b>`);
+    els.store.reno.classList.add('teaser');
+  }
+  // 吧台：等著被做的備料
+  const stock = L.ingrStock(S);
+  els.prep.stock.classList.toggle('hidden', stock < 1);
+  setText(els.prep.stock, 'stk-prep', fmt(stock));
+
+  // 備料站
+  for (const g of S.ingr) {
+    const e = els[g.id];
+    const c = L.stationCfg(S, g);
+    e.band.classList.toggle('locked', !g.unlocked);
+    if (!g.unlocked) {
+      e.band.classList.remove('ready');
+      let why, btn = '';
+      if (g.idx >= slots) {
+        const need = CONFIG.renovation.tiers.find((t) => t.slots > g.idx);
+        why = `翻修<br>「${need.name}」<br>後開放`;
+      } else if (g === next) {
+        why = '新飲料！';
+        btn = `開站 ${fmt(c.unlockCost)}`;
+      } else {
+        why = `先開「${L.stationCfg(S, S.ingr[g.idx - 1]).name}」`;
+      }
+      setHTML(e.lockWhy, g.id + 'why', why);
+      e.unlockBtn.classList.toggle('hidden', !btn);
+      if (btn) {
+        setText(e.unlockBtn, g.id + 'ul', btn);
         e.unlockBtn.classList.toggle('no', S.cash < c.unlockCost);
       }
       continue;
     }
-
-    setText(e.lv, st.id + 'lv', 'Lv' + st.level);
-    const amt = L.amountPerCycle(S, st);
-    setText(e.sub, st.id + 'sub', `${fmt(amt)}/輪`);
-    e.bn.classList.toggle('hidden', !(S.started && tp.bottleneck === st.kind));
-
-    // 量表 / 進度
-    const can = L.canStart(S, st);
-    const dur = c.duration;
-    if (st.busy) {
-      e.prog.style.width = (st.t / dur * 100) + '%';
-      e.prog.classList.toggle('perfect', st.perfect);
-      e.needle.style.display = e.zone.style.display = 'none';
-      setText(e.msg, st.id + 'msg', '');
-      e.mgrTimer.style.width = '0';
-    } else {
-      e.prog.style.width = '0';
-      e.zone.style.display = e.needle.style.display = can ? '' : 'none';
-      if (can) e.needle.style.left = (L.needlePos(st) * 100) + '%';
-      setText(e.msg, st.id + 'msg', can ? '' : (st.kind === 'prep' ? '等食材…' : '等飲料…'));
-      e.mgrTimer.style.width = (st.manager && can ? Math.min(1, st.idle / CONFIG.manager.delay) * 100 : 0) + '%';
-    }
-    e.band.classList.toggle('ready', can && !st.busy);
-
-    // 角色
-    const pose = workerPose(st, st.busy ? st.t / dur : 0);
-    e.worker.style.left = (pose.x * 100) + '%';
-    e.worker.style.transform = `translateX(-50%) scaleX(${pose.face})`;
-    e.worker.classList.toggle('working', pose.work);
-    e.worker.classList.toggle('moving', st.busy && !pose.work);
-
-    // 庫存堆（食材樓層＝自己的庫存；店面＝吧台做好的飲料）
-    if (e.pile) {
-      const stock = st.kind === 'ingr' ? st.buffer : S.prep.buffer;
-      const level = stock < 1 ? 0 : stock < amt * 1.5 ? 1 : stock < amt * 4 ? 2 : 3;
-      e.pile.dataset.level = level;
-      e.stock.classList.toggle('hidden', stock < 1);
-      setText(e.stock, st.id + 'stk', fmt(stock));
-    }
-
-    // 升級 / 店長
-    const cost = L.upgradeCost(S, st);
-    const ms = L.nextMilestone(CONFIG, st.level);
-    const isMs = ms && ms.level === st.level + 1;
-    const gain = Math.round((L.amountPerCycle(S, st, st.level + 1) / amt - 1) * 100);
-    setHTML(e.up, st.id + 'up', `升級<b>${fmt(cost)}</b><small>${isMs ? `產量 ×${ms.mult}！` : '+' + gain + '%'}</small>`);
-    e.up.classList.toggle('no', S.cash < cost);
-    e.up.classList.toggle('ms', !!isMs);
-    e.hire.classList.toggle('hidden', st.manager);
-    e.mgrBadge.classList.toggle('hidden', !st.manager);
-    setHTML(e.hire, st.id + 'hire', `請店長<small>${fmt(c.managerCost)}</small>`);
-    e.hire.classList.toggle('no', S.cash < c.managerCost);
+    renderStation(S, g, e, tp, best);
+    e.stock.classList.toggle('hidden', g.buffer < 1);
+    setText(e.stock, g.id + 'stk', fmt(g.buffer));
   }
-
-  // 升降梯：吧台每一輪的前半段下去最深的樓層收貨再上來
-  const prepTop = els.prep.band.offsetTop;
-  const deepest = [...S.ingr].reverse().find((g) => g.unlocked);
-  const deepTop = els[deepest.id].band.offsetTop;
-  const p = S.prep.busy ? S.prep.t / CONFIG.prep.duration : 1;
-  const k = p < 0.25 ? p / 0.25 : p < 0.5 ? 1 - (p - 0.25) / 0.25 : 0;
-  const bandH = els.prep.band.offsetHeight;
-  liftEl.style.transform = `translateY(${prepTop + (deepTop - prepTop) * k + bandH * 0.3}px)`;
-  const shaft = sceneEl.querySelector('.shaft');
-  shaft.style.top = prepTop + 'px';
-  shaft.style.height = (deepTop + els[deepest.id].band.offsetHeight - prepTop) + 'px';
 }
 
 // 飄字特效
-export function floatText(id, text, cls, x = 45, y = 55) {
+export function floatText(id, text, cls, x = 50, y = 50) {
   const e = els[id];
   if (!e) return;
   const f = document.createElement('div');

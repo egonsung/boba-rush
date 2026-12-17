@@ -1,5 +1,5 @@
 /* ============================================================
-   珍奶快手 — 視覺：奶茶色系、圓角糖果按鈕、直式手機優先
+   手搖達人 — 視覺：奶茶色系、圓角糖果按鈕、直式手機優先
    ============================================================ */
 :root {
   --milk: #F6E7D2;
@@ -104,74 +104,123 @@ b { font-variant-numeric: tabular-nums; }
 .tick.got i { color: var(--gold); text-shadow: 0 0 2px var(--tea-dark); }
 .boost-banner { margin-top: 6px; text-align: center; font-weight: 900; background: var(--gold); border-radius: 99px; padding: 2px; animation: pulse .6s infinite alternate; }
 
-/* ---------- 場景（店面剖面）---------- */
-.scene { flex: 1; overflow-y: auto; position: relative; touch-action: pan-y; -webkit-overflow-scrolling: touch;
-  padding-bottom: calc(10px + var(--safe-bot)); transition: filter .6s; }
+/* ---------- 場景（店面剖面）：上 25% 店面、中 25% 吧台、下 50% 備料區，一個畫面不捲動 ---------- */
+.scene { flex: 1; min-height: 0; position: relative; display: grid; grid-template-rows: 25fr 25fr 50fr;
+  padding-bottom: var(--safe-bot); transition: filter .6s; overflow: hidden; }
 .scene.night { filter: brightness(.55) saturate(.8) hue-rotate(-10deg); }
-.band { position: relative; height: 112px; overflow: hidden; border-bottom: 3px solid var(--ink);
-  box-shadow: inset 0 -6px 0 #0000000d; }
-.band-store { height: 128px; }
-.band-prep { height: 118px; }
-.band.ready .gauge { box-shadow: 0 0 0 3px var(--matcha), 0 0 10px var(--matcha); }
-.band.shake { animation: shake .25s; }
+.band { position: relative; overflow: hidden; border-bottom: 3px solid var(--ink); min-height: 0; }
+.band.shake, .card.shake { animation: shake .25s; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.band.ready .gauge, .card.ready .gauge { box-shadow: 0 0 0 3px var(--matcha), 0 0 10px var(--matcha); }
+.picked { outline: 4px solid var(--gold); outline-offset: -4px; }
 
-/* 左側：升降梯井 */
-.shaft { position: absolute; left: 4%; width: 9%; z-index: 1; pointer-events: none;
-  background: repeating-linear-gradient(#8A553233 0 2px, transparent 2px 14px), linear-gradient(90deg, #8A5532 0 3px, transparent 3px calc(100% - 3px), #8A5532 calc(100% - 3px)); }
-.lift { position: absolute; left: 3%; top: 0; width: 11%; aspect-ratio: 1; z-index: 2; pointer-events: none; }
-
-/* 標籤 / 量表 */
-.b-label { position: absolute; left: 16%; top: 6px; z-index: 3; display: flex; align-items: center; gap: 5px;
-  background: var(--cream); border: 2px solid var(--ink); border-radius: 10px 12px 9px 13px; padding: 1px 7px; font-weight: 900; font-size: 14px; }
+/* 標籤 / 量表（店面、吧台） */
+.b-label { position: absolute; left: 3%; top: 6px; z-index: 3; display: flex; align-items: center; gap: 5px; max-width: calc(97% - 66px);
+  background: var(--cream); border: 2px solid var(--ink); border-radius: 10px 12px 9px 13px; padding: 1px 7px; font-weight: 900; font-size: 14px; white-space: nowrap; }
 .lv { font-size: 11px; background: var(--tea); color: #fff; padding: 0 5px; border-radius: 99px; }
+.tier-chip { font-size: 11px; background: var(--ink); color: var(--gold); padding: 0 5px; border-radius: 4px; }
 .tag-bn { font-size: 10px; background: var(--pink); color: #fff; padding: 0 5px; border-radius: 4px; animation: pulse .7s infinite alternate; }
 .b-sub { font-size: 11px; font-weight: 800; color: var(--tea-dark); }
-.gauge { position: absolute; left: 16%; right: 28%; top: 34px; height: 16px; z-index: 3; border-radius: 99px;
+.gauge { position: absolute; left: 3%; right: 66px; top: 34px; height: 16px; z-index: 3; border-radius: 99px;
   background: #EADBC8; overflow: hidden; border: 2px solid var(--ink); }
 .zone { position: absolute; top: 0; bottom: 0; background: var(--matcha); }
 .needle { position: absolute; top: -2px; bottom: -2px; width: 6px; margin-left: -3px; background: var(--ink); border-radius: 3px; box-shadow: 0 0 0 2px #fff; }
 .prog { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: repeating-linear-gradient(-45deg, var(--tea), var(--tea) 8px, #D69A63 8px, #D69A63 16px); }
 .prog.perfect { background: repeating-linear-gradient(-45deg, var(--matcha), var(--matcha) 8px, #8ED16F 8px, #8ED16F 16px); }
 .mgr-timer { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--ink); width: 0; }
-.gauge-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--tea-dark); }
+.gauge-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--tea-dark); white-space: nowrap; }
 
-/* 角色 / 庫存 */
+/* 角色 / 道具 */
 .spr { display: block; width: 100%; height: 100%; }
 .spr img, .spr svg { width: 100%; height: 100%; object-fit: contain; display: block; }
-.worker { position: absolute; bottom: 4px; width: 52px; height: 52px; z-index: 2; pointer-events: none; transition: left .05s linear; }
-.band-store .worker { width: 66px; height: 54px; }
-.worker .pose-work { display: none; }
-.worker.working .pose-walk { display: none; }
-.worker.working .pose-work { display: block; animation: work .3s infinite alternate; }
-.worker.moving .pose-walk { animation: walk .25s infinite alternate; }
-@keyframes walk { to { transform: translateY(-3px) rotate(3deg); } }
-@keyframes work { to { transform: translateY(-2px) rotate(-6deg); } }
-.pile { position: absolute; left: 14%; bottom: 4px; width: 40px; height: 40px; z-index: 2; pointer-events: none; }
-.pile .spr { position: absolute; inset: 0; display: none; }
-.pile[data-level="1"] .pile-1, .pile[data-level="2"] .pile-2, .pile[data-level="3"] .pile-3 { display: block; }
-.stock { position: absolute; right: -10px; top: -6px; background: var(--ink); color: #fff; font-size: 10px; font-weight: 800; padding: 0 5px; border-radius: 99px; white-space: nowrap; }
+.worker { position: absolute; z-index: 2; pointer-events: none; }
+.worker.working .spr { animation: work .28s infinite alternate; transform-origin: 50% 100%; }
+@keyframes work { to { transform: translateY(-3px) rotate(-6deg); } }
+.stock { position: absolute; right: -8px; top: -6px; background: var(--ink); color: #fff; font-size: 10px; font-weight: 800; padding: 0 5px; border-radius: 99px; white-space: nowrap; z-index: 3; }
 
-/* 右側：升級 / 店長 */
-.side { position: absolute; right: 6px; top: 6px; bottom: 8px; width: 24%; max-width: 96px; z-index: 4; display: flex; flex-direction: column; gap: 4px; }
-.up, .hire { border-radius: 12px 14px 11px 15px; font-weight: 900; line-height: 1.1; padding: 3px 2px; color: #fff; border: 2px solid var(--ink); }
-.up { flex: 1.5; font-size: 12px; background: var(--matcha); box-shadow: 0 3px 0 var(--ink); }
-.up b { display: block; font-size: 15px; }
-.up small, .hire small { display: block; font-size: 10px; font-weight: 700; }
-.hire { flex: 1; font-size: 11px; background: var(--tea); box-shadow: 0 2px 0 var(--ink); }
-.up:active, .hire:active { transform: translateY(2px); box-shadow: 0 0 0 var(--ink); }
-.up.no, .hire.no { background: var(--grey); color: #fff9; }
-.up.ms { background: var(--gold); color: var(--ink); }
-.mgr-badge { flex: 1; display: flex; align-items: center; justify-content: center; }
-.mgr-badge .spr { width: 40px; height: 40px; }
+/* 店面：客人排隊 → 櫃台 → 店員 */
+.band-store .worker { left: 58%; bottom: 6px; height: 50%; aspect-ratio: 1; }
+.queue { position: absolute; left: 3%; bottom: 6px; width: 40%; height: 46%; z-index: 2; pointer-events: none; }
+.cust { position: absolute; bottom: 0; height: 100%; aspect-ratio: 1; max-width: 36%; transition: transform .3s; }
+.cust.c0 { left: 64%; } .cust.c1 { left: 32%; opacity: .92; } .cust.c2 { left: 0; opacity: .85; }
+.cust.leave { animation: leave .35s forwards; }
+@keyframes leave { to { transform: translate(-40px, -6px) scale(.8); opacity: 0; } }
+.counter { position: absolute; left: 44%; bottom: 4px; height: 32%; aspect-ratio: 1; max-width: 13%; z-index: 2; pointer-events: none; }
+.reno { position: absolute; right: 6px; bottom: 6px; z-index: 4; font-size: 11px; font-weight: 900; line-height: 1.15; padding: 3px 8px;
+  background: var(--gold); border: 2px solid var(--ink); border-radius: 10px 12px 9px 13px; box-shadow: 0 2px 0 var(--ink); text-align: center; }
+.reno b { display: block; font-size: 13px; }
+.reno.no { background: var(--cream); color: var(--tea-dark); }
+.reno.teaser { background: #E9E6F7; }
 
-/* 未解鎖樓層 */
-.lock { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 10px; }
-.lock::before { content: ""; position: absolute; inset: 0; background: #F6E7D2aa; }
-.lock > * { position: relative; }
-.lock .btn { font-size: 15px; padding: 8px 18px; }
-.lock .btn.no { background: var(--grey); box-shadow: 0 5px 0 #A8937C; }
-.lock-name { font-weight: 900; font-size: 18px; color: var(--tea-dark); }
+/* 吧台：備料托盤 → 店員搖 → 封口機 */
+.band-prep .worker { left: 36%; bottom: 6px; height: 50%; aspect-ratio: 1; }
+.tray { position: absolute; left: 6%; bottom: 6px; height: 34%; aspect-ratio: 1.3; max-width: 18%; z-index: 2; pointer-events: none; }
+.sealer { position: absolute; left: 60%; bottom: 6px; height: 40%; aspect-ratio: .8; z-index: 1; pointer-events: none; }
+
+/* 右側：升級 / 店長章（店面、吧台） */
+.side { position: absolute; right: 6px; top: 6px; width: 54px; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.up { width: 54px; border-radius: 12px 14px 11px 15px; font-weight: 900; line-height: 1; padding: 3px 2px 4px; color: #fff; border: 2px solid var(--ink);
+  background: var(--matcha); box-shadow: 0 3px 0 var(--ink); position: relative; }
+.up i { display: block; font-style: normal; font-size: 16px; }
+.up small { display: block; font-size: 10px; font-weight: 800; }
+.up:active { transform: translateY(2px); box-shadow: 0 0 0 var(--ink); }
+.up.no { background: var(--grey); color: #fff9; }
+.up.ms:not(.no) { background: var(--gold); color: var(--ink); }
+.up.hire-ready::after { content: "長"; position: absolute; top: -7px; right: -7px; width: 17px; height: 17px; border-radius: 50%; background: var(--pink); color: #fff; font-size: 10px; line-height: 17px; border: 2px solid var(--ink); }
+.mgr-badge { width: 30px; height: 30px; pointer-events: none; }
+
+/* 下：備料區 2×3 */
+.zone-stations { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 6px; padding: 6px; min-height: 0; }
+.card { position: relative; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: #FFF8EEd9; border: 2px solid var(--ink); border-radius: 12px 14px 11px 15px; }
+.c-head { display: flex; align-items: center; gap: 4px; padding: 3px 5px 0; font-weight: 900; font-size: 13px; white-space: nowrap; }
+.card .tag-bn { margin-left: auto; }
+.card .gauge { position: relative; left: auto; right: auto; top: auto; margin: 3px 5px 0; height: 13px; flex: none; }
+.c-art { position: relative; flex: 1; min-height: 0; }
+.prop { position: absolute; left: 6%; bottom: 2px; width: 46%; height: 80%; }
+.card .worker { right: 4%; bottom: 2px; width: 46%; height: 88%; }
+.c-foot { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 4px 4px 6px; }
+.card .b-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.card .up { flex: none; width: 44px; padding: 2px 1px 3px; box-shadow: 0 2px 0 var(--ink); }
+.card .up i { font-size: 13px; }
+.card .mgr-badge { position: absolute; right: 4px; top: 22px; width: 22px; height: 22px; z-index: 3; }
+.card .float { font-size: 13px; }
+.c-lock { display: none; }
+.card.locked .c-lock { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: #E9DCCBee; text-align: center; padding: 4px; }
+.card.locked .c-art { filter: grayscale(1) opacity(.5); }
+.lock-name { font-weight: 900; font-size: 15px; color: var(--tea-dark); }
+.lock-why { font-size: 11px; line-height: 1.3; color: var(--tea-dark); font-weight: 700; }
+.c-lock .btn { font-size: 12px; padding: 5px 10px; box-shadow: 0 3px 0 var(--ink); border-width: 2px; }
+.c-lock .btn.no { background: var(--grey); }
+
+/* ---------- 升級面板 ---------- */
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--cream); border-top: 3px solid var(--ink);
+  border-radius: 22px 22px 0 0; padding: 8px 12px calc(10px + var(--safe-bot)); box-shadow: 0 -6px 16px #0003; animation: sheetUp .2s; }
+.sheet.at-top { bottom: auto; border-top: 0; border-bottom: 3px solid var(--ink); border-radius: 0 0 22px 22px; padding: 8px 12px 10px; box-shadow: 0 6px 16px #0003; animation: sheetDown .2s; }
+@keyframes sheetUp { from { transform: translateY(100%); } }
+@keyframes sheetDown { from { transform: translateY(-100%); } }
+.sh-head { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 17px; }
+.sh-amt { font-size: 12px; color: var(--tea-dark); font-weight: 700; margin-left: auto; }
+.sh-close { width: 30px; height: 30px; border-radius: 50%; background: #0001; font-weight: 900; flex: none; }
+.sh-ms { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: 12px; color: var(--tea-dark); font-weight: 700; }
+.sh-ms-bar { flex: 1; height: 8px; border-radius: 99px; background: #E8D6BF; overflow: hidden; }
+.sh-ms-bar i { display: block; height: 100%; width: 0; background: var(--gold); }
+.sh-btns { display: flex; gap: 6px; }
+.sh-btn { flex: 1; border: 2px solid var(--ink); border-radius: 14px 16px 13px 17px; padding: 5px 4px; font-weight: 900; font-size: 13px; line-height: 1.15; color: #fff; box-shadow: 0 3px 0 var(--ink); }
+.sh-btn b { display: block; font-size: 16px; }
+.sh-btn small { display: block; font-size: 10px; font-weight: 700; opacity: .9; }
+.sh-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.sh-btn.up1 { background: var(--matcha); } .sh-btn.up10 { background: var(--matcha-dark); }
+.sh-btn.hire { flex: .8; background: var(--tea); }
+.sh-btn.mgr-on { flex: .8; background: var(--gold); color: var(--ink); display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.sh-note { margin: 6px 0 0; font-size: 11px; color: var(--tea-dark); text-align: center; }
+.sh-btn.no { background: var(--grey); color: #fff9; }
+
+/* 翻修 */
+.reno-art { height: 110px; border-radius: 14px; border: 2px solid var(--ink); }
+.reno-list { text-align: left; margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; }
+#btn-reno-go.no { background: var(--grey); }
 
 /* 飄字 */
 .float { position: absolute; pointer-events: none; font-weight: 900; z-index: 6; white-space: nowrap; animation: floatUp .9s ease-out forwards; text-shadow: 0 2px 0 #fff, 0 0 4px #fff; }
@@ -253,11 +302,14 @@ b { font-variant-numeric: tabular-nums; }
 
 /* 小螢幕（iPhone SE）壓縮 */
 @media (max-height: 700px) {
-  .band { height: 100px; } .band-store { height: 112px; } .band-prep { height: 104px; }
-  .gauge { top: 32px; height: 14px; }
-  .b-label { font-size: 13px; }
+  .gauge { top: 30px; height: 14px; }
+  .b-label { font-size: 13px; top: 4px; }
+  .side { top: 4px; } .up { width: 50px; }
+  .c-head { font-size: 12px; } .card .gauge { height: 11px; margin-top: 2px; }
+  .card .up { width: 40px; } .card .up small { font-size: 9px; }
   .timer { font-size: 22px; } .cash { font-size: 20px; }
   .hud { padding-bottom: 4px; } .goal { padding-bottom: 10px; }
   .stars { font-size: 40px; }
   .res-row { padding: 4px 10px; } .res-row b { font-size: 17px; }
+  .reno-art { height: 80px; }
 }
