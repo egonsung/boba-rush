@@ -359,6 +359,7 @@ function startRush(idx) {
 // 廣告點
 // ============================================================
 // 獎勵影片 1：白天收入 ×2
+$('btn-boost').innerHTML = `<span class="ad-tag">AD</span> 看廣告：收入 ×${CONFIG.boost.mult}（${CONFIG.boost.seconds} 秒）`;   // 文字跟著 config
 $('btn-boost').addEventListener('click', async () => {
   if (!L.canBoost(S) || modal) return;
   pause();
@@ -367,7 +368,7 @@ $('btn-boost').addEventListener('click', async () => {
   resume();
 });
 
-// 獎勵影片 2：時間到差一點 → +20 秒
+// 獎勵影片 2：時間到差一點 → 延長（秒數見 CONFIG.rescue）
 function onTimeUp() {
   const next = L.rescueOffer(S);
   if (next === null) { endDay(); return; }
