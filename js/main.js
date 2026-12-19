@@ -214,7 +214,7 @@ function openReno() {
   const list = $('reno-list'), go = $('btn-reno-go');
   if (nt) {
     const n = S.tier + 2;
-    $('reno-art').style.background = `url(assets/bg_shop_t${n}.png) center/cover no-repeat, url(assets/bg_shop_t${n - 1}.png) center/cover no-repeat, linear-gradient(#CFE9F1 0 35%, #E9D6BE 35%)`;
+    $('reno-art').style.background = 'url(assets/key_title.jpg) center 30%/cover no-repeat, linear-gradient(#CFE9F1 0 35%, #E9D6BE 35%)';
     $('reno-title').textContent = `翻修成「${nt.name}」`;
     list.innerHTML = `<li>每杯售價 <b>×${nt.sellMult}</b>（現在 ×${cur.sellMult}）</li>`
       + (nt.slots > cur.slots ? `<li>菜單空位 ${cur.slots} → <b>${nt.slots}</b>：可以上架新飲料</li>` : '')
@@ -347,6 +347,7 @@ function updateTutorial(dt) {
   if (step.timeout && tut.shownFor > step.timeout) { tut.i++; tut.shownFor = 0; return; }
   const target = step.el();
   if (!target || target.offsetParent === null) { box.classList.add('hidden'); return; }
+  if (sheetId && !$('sheet').contains(target)) { box.classList.add('hidden'); return; }   // 面板蓋住目標時先不顯示
   const r = target.getBoundingClientRect(), a = $('app').getBoundingClientRect();
   const cx = r.left - a.left + r.width / 2, cy = r.top - a.top + r.height / 2;
   const hand = box.querySelector('.tut-hand'), bub = $('tut-text');

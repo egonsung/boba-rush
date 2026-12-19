@@ -5,15 +5,18 @@ Prompt 與完整清單見 `docs/art-prompts.md`。
 
 | 類別 | 檔名 | 怎麼來 |
 |---|---|---|
-| 店面 | `bg_shop_t1..4.png`（900×840，每個翻修等級一張） | prompt SH1、R2–R4（9:16）→ `python3 tools/assets.py shop 圖.png 等級` 裁切 |
+| 店面圖層 | `shop_room.jpg`（空房間）、`shop_counter / bar / toppings / board / plant_a..c / stool / basket / scooter.webp` | 你拆好的素材 → `tools/shop_layers.py`（位置自動從原圖比對） |
+| 翻修 | `shop_<件>_t2..4.webp`、`shop_room_t2..4.jpg` | prompt R2–R4 → `tools/shop_layers.py tier` / `room` |
 | 員工 | `char_cashier.png`、`char_barista.png`（站在店面圖裡）、`char_st1..6.png`（菜單卡） | 透明背景 1:1 |
 | 客人 | `char_cust1..6.png` | 透明背景 1:1 |
 | 飲料卡道具 | `prop_st1..6.png` | 透明背景 1:1 |
 | 圖示 | `icon_manager.png` | 透明背景 1:1 |
-| 主視覺 | `key_title.png`（開始畫面 = SH1 整張）、`key_branch.png`（分店預告）、`app_icon.png` | |
+| 主視覺 | `key_title.jpg`（開始畫面，由圖層自動合成）、`key_branch.png`（分店預告）、`app_icon.png` | |
 
-缺某個翻修等級的店面圖時，遊戲會往下一級找（例如沒有 `bg_shop_t3.png` 就用 `t2`）。
-遊戲把按鈕放在店面圖上的固定位置（`js/scene.js` 的 `SPOTS`），所以翻修圖一定要是前一張的「編輯」，構圖不能動。
+店面 = 空房間 + 一件件家具圖層，前後順序依物件底部的高度自動排（客人在櫃台後、店員在櫃台前）。
+翻修時只換某幾件：有 `shop_counter_t3.webp` 就用，沒有就往下一級找，最後用基本的 `shop_counter.webp`。
+新增一件家具：`python3 tools/shop_layers.py add 原圖.jpg 新素材.png 名稱`（需要 `pip install opencv-python-headless`），會自動找位置、縮放、重新合成開始畫面。
+外送機車：買了外送才出現，送貨時會開出去再回來。
 
-**注意：** 現在的 `bg_shop_t1.png` 是第一張生圖直接裁切的，招牌、ORDER 黑板、MENU 上**有文字**。內部測試可以用，公開前要換成 SH1（去字版）。
+文字：大招牌不在素材裡（已經沒有了）；ORDER 黑板與 MENU 立牌上還有這兩個通用英文字，沒有品牌名，風險低。
 放完圖跑一次 `python3 tools/assets.py shrink`，把太大的圖縮小（手機載入比較快）。

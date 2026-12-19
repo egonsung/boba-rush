@@ -65,17 +65,28 @@ PROPS = [
     ("prop_st5.png", "芋圓蒸籠", "a stack of three bamboo steamer baskets, the top one open showing purple, yellow and orange taro balls"),
     ("prop_st6.png", "高山烏龍壺", "an elegant clay teapot and two tiny cups on a wooden tray, a small glazed tea jar behind, a soft golden glow"),
 ]
+# 翻修 = 換「某幾件」圖層（v0.4.1 起店面是圖層，不再整張重畫）。檔名 shop_<件>_t<等級>，遊戲自動找，缺的往下一級。
 TIERS = [
-    (1, "路邊攤 street stall", "the original image, text removed"),
-    (2, "小店面 small shop",
-     "upgrade it to a proper small shop: fresh warm-white plaster walls, a glass display window on the left wall, a new pink-and-cream fabric awning "
-     "at the entrance, polished wooden counter, two more potted plants, warmer lighting"),
-    (3, "有座位 shop with seating",
-     "upgrade it to a shop with seating: add two small round café tables with chairs on the entrance floor on the RIGHT side (keep the left side of the "
-     "entrance floor clear for the queue), string lights along the roof beam, a wall menu board made only of drink pictures, a tiled backsplash behind the bar"),
-    (4, "旗艦店 flagship store",
-     "upgrade it to a premium flagship store: rich honey-wood panelling, brass details on the counter and bar, a big glowing teacup-shaped lantern "
-     "hanging at the entrance (no text), a velvet queue rope at the entrance, more lush plants, golden evening light, festive but still cosy"),
+    (2, "小店面 small shop", [
+        ("room", "shop_room_t2.jpg", "the empty room",
+         "fresh warm-white plaster walls with a thin wooden skirting, a glass display window on the left wall, a pink-and-cream fabric awning "
+         "along the roof edge, warmer light on the floor"),
+        ("counter", "shop_counter_t2.webp", "the order counter",
+         "a polished honey-wood counter front with a pink trim line along the top edge, the same two registers and the same two stools"),
+    ]),
+    (3, "有座位 shop with seating", [
+        ("room", "shop_room_t3.jpg", "the empty room",
+         "string lights along the roof beam, a tiled pastel backsplash on the side walls, a framed picture of a tea mountain (no text) on the left wall"),
+        ("bar", "shop_bar_t3.webp", "the drink bar",
+         "a tiled pastel-green bar front with brass handles, the same blenders, urns, sink and shelf in the same places"),
+    ]),
+    (4, "旗艦店 flagship store", [
+        ("room", "shop_room_t4.jpg", "the empty room",
+         "rich honey-wood wall panelling, golden evening light, a velvet queue rope at the entrance, a big glowing teacup-shaped lantern hanging "
+         "at the entrance (no text)"),
+        ("counter", "shop_counter_t4.webp", "the order counter",
+         "a premium dark-wood counter with brass details, the same two registers and stools, a small vase of flowers on top"),
+    ]),
 ]
 
 
@@ -117,7 +128,7 @@ def build():
 ┌──────────────────────────────┐
 │ HUD (game UI, not art)        │
 ├──────────────────────────────┤
-│ TOP ≈55%  YOUR SHOP IMAGE      │  bg_shop_t1.png = your 3/4-view shop, cropped
+│ TOP ≈55%  YOUR SHOP (layers)   │  empty room + your parts (tools/shop_layers.py), shown
 │   [接單] chip  ← entrance      │  from under the roof edge to the bottom of the bar.
 │        customers queue         │  The game puts buttons on fixed spots:
 │   cashier · counter · [出杯]   │   接單 top-left · 出杯 right · 製作 bottom-middle
@@ -130,16 +141,16 @@ def build():
 ```
 
 ### Workflow: consistency comes from reference images
-1. **SH1 — text-free shop** (most important): remove the writing from your shop image. That one image becomes the start screen *and* the game's shop.
-2. **R2–R4 renovations**: *edits of SH1*, one per tier. The layout must not move, because the buttons sit on fixed spots.
+1. **Shop**: done. It's built from your separated parts as layers (`tools/shop_layers.py`), so there's no text sign.
+2. **R2–R4 renovations**: *edits of single parts* (the room, the counter, the bar). Each keeps its size and position, so the buttons stay on their spots.
 3. **#1 Cast sheet**: the reference for every character. Attach it as image 1 each time.
 4. **Characters and props**: one prompt per image. Staff and customers are drawn slightly from above, so they fit inside the shop image.
 5. One change per edit. If something drifts, say what to keep: "Keep everything else identical."
 
 ### Getting images into the game (done by the tool, not by hand)
 ```bash
-python3 tools/assets.py shop SH1.png 1    # crop the 9:16 shop image → assets/bg_shop_t1.png (R2 → 2, R3 → 3, R4 → 4)
-python3 tools/assets.py shrink            # characters/props → 512px, compressed
+python3 tools/shop_layers.py add original.jpg new_part.png name   # finds where a new part sits in your original, scales it, adds it as a layer
+python3 tools/assets.py shrink                                     # characters/props → 512px, compressed
 ```
 Needs Python + Pillow (`pip install pillow`). Or send me the images and I'll run it.
 
@@ -150,14 +161,14 @@ change the prompt to "plain solid white background", then use a background remov
 ### Aspect ratios
 | Asset | Ask for | Used in game as |
 |---|---|---|
-| Shop SH1, R2–R4 | keep 9:16 (same as your image) | cropped to the top half of the game; full image = start screen |
+| Renovation parts R2–R4 | same size as the part being edited | swapped in place of that layer |
 | Characters, props, icons | 1:1 | 512×512 or smaller |
 | Branch teaser (K2) | 16:9 | banner in the renovation pop-up |
 
 ### Text
 No text in any image. The game draws all text, and signs stay blank or show a teacup doodle.
 This also avoids looking like any real tea brand (a red line in the brief).
-**Your current image has writing on it** (the sign, the ORDER board, the MENU card). It's fine for testing, but SH1 must replace it before anything goes public.
+The big sign is gone (it's not one of the parts). The ORDER board and the MENU stand still show those generic words: low risk, no brand name.
 
 ## Cast（員工）
 
@@ -182,13 +193,8 @@ Customers: 4 humans + 2 animals (see C1–C6). **Later (not in this build):** fl
         "Even, soft lighting; consistent line weight across every figure."), aspect="16:9",
         note="Re-roll until all eight feel like one family. This image is the anchor; everything else copies it."))
 
-    md.append("### Shop image (opaque)\n\n")
-    md.append(block("SH1 Text-free shop — tier 1 路邊攤 (edit of your shop image)", "`key_title.png` (full) → `bg_shop_t1.png` (via `tools/assets.py shop`)",
-        "Remove all writing from this image: the letters on the wooden sign above the entrance (keep the bear emblem and a blank board), "
-        "the writing on the ORDER chalkboard (leave a teacup doodle), and the writing on the paper menu, the MENU stand and the register screens on the counter "
-        "(leave simple drink pictures or blank). Keep everything else exactly the same: composition, colours, line style, lighting and every object. "
-        "No people, no animals. Change nothing else.", aspect="keep 9:16",
-        note="Attach your 3/4-view shop image (tiled roof, pink scooter) as image 1. If it redraws the whole scene, run it again with only the sign, then only the counter."))
+    md.append("### Shop (done: your separated parts)\n\nThe shop is now built from your parts (empty room + counter, bar, toppings, plants, board, stool, basket, scooter) by `tools/shop_layers.py`. "
+              "That removed the text sign, so **SH1 is no longer needed.** The start screen (`key_title.jpg`) is baked from the same layers.\n\n")
     md.append("### Characters (transparent): S1–S2 stand in the shop image, S3–S8 sit on the drink cards\n\n")
     for i, (f, name, job, desc, pose) in enumerate(STAFF):
         sprite = SHOP_SPRITE if i < 2 else SPRITE
@@ -203,11 +209,21 @@ Customers: 4 humans + 2 animals (see C1–C6). **Later (not in this build):** fl
             aspect="1:1"))
 
     md.append("## P1 — renovations (the mid-term goal you can see)\n\n")
-    md.append("Each tier is an **edit of the previous tier's 9:16 image**, so the layout never moves. Missing tiers fall back to the one below automatically.\n\n")
-    for n, label, desc in TIERS[1:]:
-        md.append(block(f"R{n} Shop — tier {n} {label}", f"`master_t{n}.png` → `bg_shop_t{n}.png` (`tools/assets.py shop master_t{n}.png {n}`)",
-            p(REF_SHOP, f"Renovate this bubble tea shop to the next level: {desc}.", KEEP_LAYOUT),
-            aspect="keep 9:16", note=f"Attach the **tier {n - 1} image** ({'SH1' if n == 2 else f'R{n - 1}'}) as image 1. Check the counter, bar and scooter didn't move; if they did, re-roll."))
+    md.append("Each tier swaps **one or two parts**, not the whole shop. Attach the part being changed (the room or the cutout) as image 1. "
+              "The edit must keep the **same size, outline and position**, because the game places it with the same coordinates. "
+              "Save it with the file name shown; the game finds it automatically, and missing tiers fall back to the one below.\n\n")
+    for n, label, parts in TIERS:
+        for part, f, what, desc in parts:
+            opaque = part == "room"
+            keep = ("Keep exactly the same camera angle, wall lines, floor area and doorway; the room stays EMPTY (no furniture, no people, no text)."
+                    if opaque else
+                    "Keep exactly the same outline, size, angle and position of every object, and keep the transparent background. No people, no text.")
+            md.append(block(f"R{n} {label} — {what}", f"`{f}`",
+                p(REF_SHOP.replace("shop image", what), f"Renovate it for the next shop level: {desc}.", keep, "Change nothing else."),
+                aspect="same size as the original part",
+                note=(f"Attach your **full 9:16 empty room** (or the tier below it) as image 1. Then: `python3 tools/shop_layers.py room {f.replace('.jpg', '')}.jpg {n}`"
+                      if opaque else
+                      f"Attach the original **{part}** cutout (or the tier below it) as image 1. Then: `python3 tools/shop_layers.py tier your_file.png {part} {n}`")))
 
     md.append("### Customers (transparent)\n\n")
     for i, (f, label, desc) in enumerate(CUSTOMERS):
@@ -221,7 +237,7 @@ Customers: 4 humans + 2 animals (see C1–C6). **Later (not in this build):** fl
         SPRITE.replace("character (or object)", "badge")), aspect="1:1"))
 
     md.append("## P2 — key art (teaser, app icon)\n\n")
-    md.append("K1 Start screen = **SH1** (the full 9:16 text-free image, saved as `key_title.png`). No separate prompt.\n\n")
+    md.append("K1 Start screen = `key_title.jpg`, baked automatically from the shop layers (full 9:16, no text sign). No separate prompt.\n\n")
     md.append(block("K2 Branch teaser — 第二家分店：台中", "`key_branch.png`", p(
         REF_STYLE,
         "A wide banner illustration: a brand-new bubble tea shop on a sunny Taichung street, still wrapped with a big pink ribbon and bow for its grand opening, "
@@ -238,8 +254,9 @@ Customers: 4 humans + 2 animals (see C1–C6). **Later (not in this build):** fl
 ## Checklist
 | Priority | Files | Count |
 |---|---|---|
-| P0 | SH1 (→ key_title + bg_shop_t1), ref_cast_sheet, char_cashier, char_barista, char_st1–6, prop_st1–6 | 16 images |
-| P1 | R2–R4 (→ bg_shop_t2–t4), char_cust1–6, icon_manager | 10 images |
+| Done | room + 9 shop parts + scooter (yours) → shop layers, start screen | 11 images |
+| P0 | ref_cast_sheet, char_cashier, char_barista, char_st1–6, prop_st1–6 | 15 images |
+| P1 | R2–R4 parts (6 edits), char_cust1–6, icon_manager | 13 images |
 | P2 | key_branch, app_icon | 2 images |
 """)
     Path(__file__).resolve().parent.parent.joinpath("docs/art-prompts.md").write_text("".join(md), encoding="utf-8")

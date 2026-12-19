@@ -1,0 +1,74 @@
+{
+ "layers": {
+  "counter": {
+   "file": "shop_counter.webp",
+   "x": 146,
+   "y": 660,
+   "w": 828,
+   "h": 258
+  },
+  "toppings": {
+   "file": "shop_toppings.webp",
+   "x": 66,
+   "y": 1134,
+   "w": 672,
+   "h": 746
+  },
+  "board": {
+   "file": "shop_board.webp",
+   "x": 278,
+   "y": 542,
+   "w": 128,
+   "h": 128
+  },
+  "plant_a": {
+   "file": "shop_plant_a.webp",
+   "x": 136,
+   "y": 904,
+   "w": 138,
+   "h": 194
+  },
+  "plant_b": {
+   "file": "shop_plant_b.webp",
+   "x": 394,
+   "y": 472,
+   "w": 92,
+   "h": 132
+  },
+  "plant_c": {
+   "file": "shop_plant_c.webp",
+   "x": 158,
+   "y": 488,
+   "w": 124,
+   "h": 174
+  },
+  "bar": {
+   "file": "shop_bar.webp",
+   "x": 378,
+   "y": 918,
+   "w": 722,
+   "h": 1016
+  },
+  "stool": {
+   "file": "shop_stool.webp",
+   "x": 744,
+   "y": 570,
+   "w": 74,
+   "h": 82
+  },
+  "basket": {
+   "file": "shop_basket.webp",
+   "x": 818,
+   "y": 548,
+   "w": 138,
+   "h": 104
+  },
+  "scooter": {
+   "file": "shop_scooter.webp",
+   "x": 666,
+   "y": 398,
+   "w": 240,
+   "h": 190
+  }
+ }
+}

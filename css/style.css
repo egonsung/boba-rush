@@ -79,7 +79,7 @@ b { font-variant-numeric: tabular-nums; }
 .title-en { margin: 0 0 18px; letter-spacing: 6px; font-weight: 800; color: var(--tea); }
 .howto { font-size: 17px; line-height: 1.6; margin: 0 0 28px; background: var(--cream); padding: 12px 16px; border-radius: var(--radius); }
 .green { color: var(--matcha-dark); font-weight: 900; }
-.start-art { position: absolute; inset: 0; background: url(../assets/key_title.png) center/cover no-repeat; opacity: .9; }
+.start-art { position: absolute; inset: 0; background: url(../assets/key_title.jpg) center/cover no-repeat; opacity: .9; }
 /* 主視覺很滿：中間加一層奶茶色柔光，標題和按鈕才讀得清楚 */
 .start-art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 45% at 50% 58%, #F6E7D2f0 0 45%, #F6E7D200 100%); }
 .start-inner { position: relative; }
@@ -139,8 +139,13 @@ b { font-variant-numeric: tabular-nums; }
 
 /* ===== 上：店面插圖（scene.js 依比例算寬高） ===== */
 .shop-wrap { flex: none; display: flex; justify-content: center; background: #E9D6BE; border-bottom: 3px solid var(--ink); }
-.shop { position: relative; flex: none; overflow: hidden; }
-.fig { position: absolute; aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; z-index: 2; }
+.shop { position: relative; flex: none; overflow: hidden; isolation: isolate; }   /* 圖層 z-index 只在店裡比，不蓋到引導和彈窗 */
+.layer { position: absolute; display: block; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.layer.hidden { display: none; }
+.layer-scooter { transition: opacity .3s; }
+.layer-scooter.driving { animation: drive var(--deliv-dur, 3s) ease-in-out infinite; }
+@keyframes drive { 0% { transform: none; } 30%, 70% { transform: translateX(70%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.fig { position: absolute; aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; }
 .fig.working .spr { animation: work .28s infinite alternate; transform-origin: 50% 100%; }
 @keyframes work { to { transform: translateY(-3px) rotate(-6deg); } }
 .cust { transition: transform .3s; }
@@ -148,8 +153,8 @@ b { font-variant-numeric: tabular-nums; }
 .cust.leave { animation: leave .35s forwards; }
 @keyframes leave { to { transform: translate(-10%, -8px) scale(.8); opacity: 0; } }
 
-/* 工作面板（接單 / 製作 / 出杯）：點面板本身 = 做工作，⬆ = 升級 */
-.chip { position: absolute; z-index: 4; width: 32%; padding: 2px 4px 3px; display: flex; flex-direction: column; gap: 2px;
+/* 工作面板（接單 / 製作 / 出杯）：點面板本身 = 做工作，⬆ = 升級。圖層的 z-index 是像素 y（最多 ~2000），面板要更高 */
+.chip { position: absolute; z-index: 5000; width: 32%; padding: 2px 4px 3px; display: flex; flex-direction: column; gap: 2px;
   background: #FFF8EEe6; border: 2px solid var(--ink); border-radius: 10px 12px 9px 13px; box-shadow: 0 2px 0 var(--ink); touch-action: manipulation; }
 .chip .c-head { display: flex; align-items: center; gap: 4px; font-weight: 900; font-size: 13px; white-space: nowrap; }
 .chip .tag-bn { margin-left: auto; }
@@ -161,12 +166,12 @@ b { font-variant-numeric: tabular-nums; }
 .chip .float { font-size: 14px; }
 
 /* 翻修 / 外送 */
-.reno { position: absolute; right: 2%; top: 2%; z-index: 5; font-size: 11px; font-weight: 900; line-height: 1.15; padding: 3px 8px;
+.reno { position: absolute; right: 2%; top: 2%; z-index: 5001; font-size: 11px; font-weight: 900; line-height: 1.15; padding: 3px 8px;
   background: var(--gold); border: 2px solid var(--ink); border-radius: 10px 12px 9px 13px; box-shadow: 0 2px 0 var(--ink); text-align: center; }
 .reno b { display: block; font-size: 13px; }
 .reno.no { background: var(--cream); color: var(--tea-dark); }
 .reno.teaser { background: #E9E6F7; }
-.deliv { position: absolute; z-index: 4; }
+.deliv { position: absolute; z-index: 5000; }
 .deliv-buy { font-size: 12px; font-weight: 900; line-height: 1.1; padding: 3px 8px; text-align: center; color: #fff;
   background: var(--pink); border: 2px solid var(--ink); border-radius: 10px 12px 9px 13px; box-shadow: 0 2px 0 var(--ink); }
 .deliv-buy b { display: block; font-size: 13px; }
@@ -323,3 +328,4 @@ b { font-variant-numeric: tabular-nums; }
   .card.locked .c-lock { gap: 1px; } .lock-name { font-size: 13px; } .lock-why { font-size: 10px; }
   .c-lock .btn { font-size: 11px; padding: 3px 7px; }
 }
+.shop > .float { z-index: 6000; }

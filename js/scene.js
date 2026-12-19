@@ -1,6 +1,6 @@
 // ============================================================
 // scene.js — v0.4 畫面
-//   上：店面插圖（一整張，bg_shop_t<翻修等級>.png），三個工作是圖上的點：
+//   上：店面插圖 = 空房間 + 一件件家具圖層（js/shop_layers.js，tools/shop_layers.py 產生），三個工作是圖上的點：
 //       接單（收銀機）→ 製作（吧台）→ 出杯（櫃台交給客人）；外送（機車）是一次買斷的升級
 //   下：飲料菜單 2×3 升級卡（不生產，決定每杯售價）
 // 圖上的位置都用「圖片百分比」，所以換翻修等級的圖時，構圖要維持一樣（prompt 有寫）。
@@ -9,16 +9,17 @@
 import { CONFIG } from './config.js';
 import * as L from './logic.js';
 import { PLACEHOLDER, sprite } from './icons.js';
+import { SHOP_CROP, SHOP_LAYERS } from './shop_layers.js';
 
-// 店面插圖：原圖裁切後的比例（寬/高），位置都相對這張圖
-const SHOP_ASPECT = 900 / 840;
+// 店面插圖：顯示範圍的比例（寬/高），位置都相對這個範圍（%）
+const SHOP_ASPECT = SHOP_CROP.w / SHOP_CROP.h;
 // 圖上的點（%）：chip = 工作面板左上角；feet = 角色腳的位置（x 中心、y 底部）
 const SPOTS = {
   order: { chip: { left: 1, top: 27 } },        // 左上：入口旁（客人從這裡點單）
   serve: { chip: { right: 1, top: 45 } },       // 右側：右邊收銀機 / 高腳椅
   prep: { chip: { left: 34, bottom: 1 } },      // 下方中間：吧台冰箱門
-  delivery: { chip: { left: 60, top: 24 } },    // 機車上
-  cashier: { x: 37, y: 64, h: 19 },             // 櫃台後、左收銀機
+  delivery: { chip: { left: 60, top: 13 } },    // 機車上方（買了外送，機車才會出現）
+  cashier: { x: 37, y: 68, h: 17 },             // 左收銀機前（腳要在櫃台圖層底部之下，才會畫在櫃台前面）
   barista: { x: 24, y: 84, h: 20 },             // 吧台左端、果汁機旁
   queue: [{ x: 57, y: 39 }, { x: 47, y: 41 }, { x: 37, y: 44 }],   // 最後一個 = 排最前面
   custH: 16,
@@ -53,13 +54,30 @@ export function fmt(n) {
 export const fmtShort = (n) => (n >= 1000 && n < 10000 ? (Math.floor(n / 100) / 10) + '千' : fmt(n));
 export const fmtCups = (n) => (n < 100 ? (Math.round(n * 10) / 10).toString() : fmt(n));
 
-// 店面插圖：bg_shop_t<n>.png，缺圖往下一級找，最後是底色
-function shopBg(tier) {
-  const layers = [];
-  for (let t = tier; t >= 0; t--) layers.push(`url(assets/bg_shop_t${t + 1}.png) center/100% 100% no-repeat`);
-  return [...layers, 'linear-gradient(#CFE9F1 0 35%, #E9D6BE 35% 62%, #F3E2C8 62%)'].join(', ');
+// ---------- 圖層 ----------
+// 原圖像素 → 顯示範圍的 %；z-index = 物件底部的 y（越下面越前面），角色用腳的位置，所以會自然前後遮擋
+const pctX = (x) => ((x - SHOP_CROP.x) / SHOP_CROP.w) * 100;
+const pctY = (y) => ((y - SHOP_CROP.y) / SHOP_CROP.h) * 100;
+const zOfFeet = (yPct) => Math.round(SHOP_CROP.y + (yPct / 100) * SHOP_CROP.h);
+
+// 翻修：shop_<名稱>_t<等級>.webp 存在就用，沒有就往下一級找，最後用基本圖
+const exists = new Map();
+function probe(url) {
+  if (!exists.has(url)) exists.set(url, new Promise((ok) => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = url; }));
+  return exists.get(url);
 }
-export function applyTierArt(S) { els.shop.style.background = shopBg(S.tier); }
+async function tierSrc(file, tier) {
+  const dot = file.lastIndexOf('.');
+  for (let t = tier + 1; t >= 2; t--) {
+    const url = `assets/${file.slice(0, dot)}_t${t}${file.slice(dot)}`;
+    if (await probe(url)) return url;
+  }
+  return 'assets/' + file;
+}
+export function applyTierArt(S) {
+  if (!els.layers) return;
+  for (const [img, file] of els.layers) tierSrc(file, S.tier).then((src) => { if (img.getAttribute('src') !== src) img.src = src; });
+}
 
 // 插圖維持比例：寬度優先，太高就用高度上限（小螢幕兩側留白）
 export function layoutShop() {
@@ -106,9 +124,12 @@ export function buildScene(S, handlers) {
   wrap.className = 'shop-wrap';
   const shop = document.createElement('div');
   shop.className = 'shop';
-  const fig = (cls, file, ph, x, y, h) => `<div class="fig ${cls}" style="left:${x}%;bottom:${100 - y}%;height:${h}%">${sprite(file, ph)}</div>`;
+  const fig = (cls, file, ph, x, y, h) => `<div class="fig ${cls}" style="left:${x}%;bottom:${100 - y}%;height:${h}%;z-index:${zOfFeet(y)}">${sprite(file, ph)}</div>`;
+  const layer = (L) => `<img class="layer layer-${L.id}" alt="" draggable="false" src="assets/${L.file}" style="left:${pctX(L.x)}%;top:${pctY(L.y)}%;width:${L.w / SHOP_CROP.w * 100}%;height:${L.h / SHOP_CROP.h * 100}%;z-index:${L.y + L.h}">`;
   shop.innerHTML = `
-    ${SPOTS.queue.map((p, k) => `<div class="fig cust c${k}" style="left:${p.x}%;bottom:${100 - p.y}%;height:${SPOTS.custH}%"></div>`).join('')}
+    <img class="layer layer-room" alt="" draggable="false" src="assets/shop_room.jpg" style="left:0;top:0;width:100%;height:100%;z-index:0">
+    ${SHOP_LAYERS.map(layer).join('')}
+    ${SPOTS.queue.map((p, k) => `<div class="fig cust c${k}" style="left:${p.x}%;bottom:${100 - p.y}%;height:${SPOTS.custH}%;z-index:${zOfFeet(p.y)}"></div>`).join('')}
     ${fig('cashier worker-order', CAST.cashier.file, CAST.cashier.ph(), SPOTS.cashier.x, SPOTS.cashier.y, SPOTS.cashier.h)}
     ${fig('barista worker-prep', CAST.barista.file, CAST.barista.ph(), SPOTS.barista.x, SPOTS.barista.y, SPOTS.barista.h)}
     <button class="reno"></button>
@@ -138,6 +159,9 @@ export function buildScene(S, handlers) {
   wrap.appendChild(shop);
   sceneEl.appendChild(wrap);
   els.shop = shop;
+  els.layers = [[q(shop, '.layer-room'), 'shop_room.jpg'], ...SHOP_LAYERS.map((L) => [q(shop, '.layer-' + L.id), L.file])];
+  els.scooter = q(shop, '.layer-scooter');
+  shop.style.setProperty('--deliv-dur', CONFIG.delivery.duration + 's');
   els.shopFx = { band: shop };   // 翻修飄字
   els.reno = q(shop, '.reno');
   els.reno.addEventListener('click', () => handlers.renovate());
@@ -253,6 +277,10 @@ export function renderScene(S) {
   const dv = els.delivery;
   dv.buy.classList.toggle('hidden', S.delivery);
   dv.on.classList.toggle('hidden', !S.delivery);
+  if (els.scooter) {   // 機車：買了才出現；送貨中開出去再回來
+    els.scooter.classList.toggle('hidden', !S.delivery);
+    els.scooter.classList.toggle('driving', S.delivery && S.deliv.busy);
+  }
   if (!S.delivery) {
     setHTML(dv.buy, 'dbuy', `外送<b>${fmt(CONFIG.delivery.cost)}</b><small>每杯 ×${CONFIG.delivery.priceMult}</small>`);
     dv.buy.classList.toggle('no', S.cash < CONFIG.delivery.cost);

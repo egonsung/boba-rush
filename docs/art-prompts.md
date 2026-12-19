@@ -10,7 +10,7 @@
 ┌──────────────────────────────┐
 │ HUD (game UI, not art)        │
 ├──────────────────────────────┤
-│ TOP ≈55%  YOUR SHOP IMAGE      │  bg_shop_t1.png = your 3/4-view shop, cropped
+│ TOP ≈55%  YOUR SHOP (layers)   │  empty room + your parts (tools/shop_layers.py), shown
 │   [接單] chip  ← entrance      │  from under the roof edge to the bottom of the bar.
 │        customers queue         │  The game puts buttons on fixed spots:
 │   cashier · counter · [出杯]   │   接單 top-left · 出杯 right · 製作 bottom-middle
@@ -23,16 +23,16 @@
 ```
 
 ### Workflow: consistency comes from reference images
-1. **SH1 — text-free shop** (most important): remove the writing from your shop image. That one image becomes the start screen *and* the game's shop.
-2. **R2–R4 renovations**: *edits of SH1*, one per tier. The layout must not move, because the buttons sit on fixed spots.
+1. **Shop**: done. It's built from your separated parts as layers (`tools/shop_layers.py`), so there's no text sign.
+2. **R2–R4 renovations**: *edits of single parts* (the room, the counter, the bar). Each keeps its size and position, so the buttons stay on their spots.
 3. **#1 Cast sheet**: the reference for every character. Attach it as image 1 each time.
 4. **Characters and props**: one prompt per image. Staff and customers are drawn slightly from above, so they fit inside the shop image.
 5. One change per edit. If something drifts, say what to keep: "Keep everything else identical."
 
 ### Getting images into the game (done by the tool, not by hand)
 ```bash
-python3 tools/assets.py shop SH1.png 1    # crop the 9:16 shop image → assets/bg_shop_t1.png (R2 → 2, R3 → 3, R4 → 4)
-python3 tools/assets.py shrink            # characters/props → 512px, compressed
+python3 tools/shop_layers.py add original.jpg new_part.png name   # finds where a new part sits in your original, scales it, adds it as a layer
+python3 tools/assets.py shrink                                     # characters/props → 512px, compressed
 ```
 Needs Python + Pillow (`pip install pillow`). Or send me the images and I'll run it.
 
@@ -43,14 +43,14 @@ change the prompt to "plain solid white background", then use a background remov
 ### Aspect ratios
 | Asset | Ask for | Used in game as |
 |---|---|---|
-| Shop SH1, R2–R4 | keep 9:16 (same as your image) | cropped to the top half of the game; full image = start screen |
+| Renovation parts R2–R4 | same size as the part being edited | swapped in place of that layer |
 | Characters, props, icons | 1:1 | 512×512 or smaller |
 | Branch teaser (K2) | 16:9 | banner in the renovation pop-up |
 
 ### Text
 No text in any image. The game draws all text, and signs stay blank or show a teacup doodle.
 This also avoids looking like any real tea brand (a red line in the brief).
-**Your current image has writing on it** (the sign, the ORDER board, the MENU card). It's fine for testing, but SH1 must replace it before anything goes public.
+The big sign is gone (it's not one of the parts). The ORDER board and the MENU stand still show those generic words: low risk, no brand name.
 
 ## Cast（員工）
 
@@ -80,16 +80,9 @@ Re-roll until all eight feel like one family. This image is the anchor; everythi
 A character line-up sheet for a cozy mobile game about a Taiwanese bubble tea shop, on plain cream paper. Eight shop staff stand in one neat row, evenly spaced, not overlapping, all full body, front three-quarter view, same height scale: (1) 阿珠姨: a cheerful Taiwanese auntie in her 50s, short permed hair, round glasses on a beaded chain, floral blouse under a pink apron; (2) 小葵: a university-student part-timer, high ponytail, green visor cap, green apron over a white T-shirt, energetic; (3) 黑皮: a chubby cute Formosan black bear with a cream V-shaped chest mark, cream apron, small towel around the neck; (4) 阿德伯: a friendly Taiwanese uncle in his 60s, white towel over one shoulder, white tank top and dark apron, rolled sleeves, a small cartoon koi tattoo on the forearm; (5) 小石: a Formosan leopard cat (石虎) standing upright, round ears with white spots behind them, two white stripes on the forehead, light-blue apron; (6) 阿甲: a round chubby pangolin standing upright, warm brown overlapping scales, small chef's neckerchief and an apron; (7) 藍藍: a Taiwan blue magpie standing upright, deep blue body, black head, red beak and legs, long blue tail with white tips, tiny apron; (8) 猴老師: a calm elderly Formosan rock macaque tea master, grey-brown fur, pinkish face, beige linen tea-master jacket. Below them, a small row of items: a bubble tea cup with black pearls and a pink straw, a gold coin, a copper tea urn, a bamboo steamer. Even, soft lighting; consistent line weight across every figure. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
-### Shop image (opaque)
+### Shop (done: your separated parts)
 
-#### SH1 Text-free shop — tier 1 路邊攤 (edit of your shop image)
-**Save as:** `key_title.png` (full) → `bg_shop_t1.png` (via `tools/assets.py shop`)　**Aspect:** keep 9:16
-
-Attach your 3/4-view shop image (tiled roof, pink scooter) as image 1. If it redraws the whole scene, run it again with only the sign, then only the counter.
-
-```
-Remove all writing from this image: the letters on the wooden sign above the entrance (keep the bear emblem and a blank board), the writing on the ORDER chalkboard (leave a teacup doodle), and the writing on the paper menu, the MENU stand and the register screens on the counter (leave simple drink pictures or blank). Keep everything else exactly the same: composition, colours, line style, lighting and every object. No people, no animals. Change nothing else.
-```
+The shop is now built from your parts (empty room + counter, bar, toppings, plants, board, stool, basket, scooter) by `tools/shop_layers.py`. That removed the text sign, so **SH1 is no longer needed.** The start screen (`key_title.jpg`) is baked from the same layers.
 
 ### Characters (transparent): S1–S2 stand in the shop image, S3–S8 sit on the drink cards
 
@@ -211,33 +204,60 @@ Use the attached style sheet (image 1) as the style reference: match its line wo
 
 ## P1 — renovations (the mid-term goal you can see)
 
-Each tier is an **edit of the previous tier's 9:16 image**, so the layout never moves. Missing tiers fall back to the one below automatically.
+Each tier swaps **one or two parts**, not the whole shop. Attach the part being changed (the room or the cutout) as image 1. The edit must keep the **same size, outline and position**, because the game places it with the same coordinates. Save it with the file name shown; the game finds it automatically, and missing tiers fall back to the one below.
 
-#### R2 Shop — tier 2 小店面 small shop
-**Save as:** `master_t2.png` → `bg_shop_t2.png` (`tools/assets.py shop master_t2.png 2`)　**Aspect:** keep 9:16
+#### R2 小店面 small shop — the empty room
+**Save as:** `shop_room_t2.jpg`　**Aspect:** same size as the original part
 
-Attach the **tier 1 image** (SH1) as image 1. Check the counter, bar and scooter didn't move; if they did, re-roll.
-
-```
-Use the attached shop image (image 1) as the base. Renovate this bubble tea shop to the next level: upgrade it to a proper small shop: fresh warm-white plaster walls, a glass display window on the left wall, a new pink-and-cream fabric awning at the entrance, polished wooden counter, two more potted plants, warmer lighting. Keep exactly the same camera angle, framing and layout: the tiled roof edge at the top, the entrance and floor in the upper part, the long order counter across the middle with two registers (left and right), the stools on the right, the drink bar along the bottom with blenders on the left, tea urns on the right and the sink in the bottom-right corner, the pink scooter at the top right. Every object stays in the same place and at the same size. No people, no animals, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
-
-#### R3 Shop — tier 3 有座位 shop with seating
-**Save as:** `master_t3.png` → `bg_shop_t3.png` (`tools/assets.py shop master_t3.png 3`)　**Aspect:** keep 9:16
-
-Attach the **tier 2 image** (R2) as image 1. Check the counter, bar and scooter didn't move; if they did, re-roll.
+Attach your **full 9:16 empty room** (or the tier below it) as image 1. Then: `python3 tools/shop_layers.py room shop_room_t2.jpg 2`
 
 ```
-Use the attached shop image (image 1) as the base. Renovate this bubble tea shop to the next level: upgrade it to a shop with seating: add two small round café tables with chairs on the entrance floor on the RIGHT side (keep the left side of the entrance floor clear for the queue), string lights along the roof beam, a wall menu board made only of drink pictures, a tiled backsplash behind the bar. Keep exactly the same camera angle, framing and layout: the tiled roof edge at the top, the entrance and floor in the upper part, the long order counter across the middle with two registers (left and right), the stools on the right, the drink bar along the bottom with blenders on the left, tea urns on the right and the sink in the bottom-right corner, the pink scooter at the top right. Every object stays in the same place and at the same size. No people, no animals, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Use the attached the empty room (image 1) as the base. Renovate it for the next shop level: fresh warm-white plaster walls with a thin wooden skirting, a glass display window on the left wall, a pink-and-cream fabric awning along the roof edge, warmer light on the floor. Keep exactly the same camera angle, wall lines, floor area and doorway; the room stays EMPTY (no furniture, no people, no text). Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
-#### R4 Shop — tier 4 旗艦店 flagship store
-**Save as:** `master_t4.png` → `bg_shop_t4.png` (`tools/assets.py shop master_t4.png 4`)　**Aspect:** keep 9:16
+#### R2 小店面 small shop — the order counter
+**Save as:** `shop_counter_t2.webp`　**Aspect:** same size as the original part
 
-Attach the **tier 3 image** (R3) as image 1. Check the counter, bar and scooter didn't move; if they did, re-roll.
+Attach the original **counter** cutout (or the tier below it) as image 1. Then: `python3 tools/shop_layers.py tier your_file.png counter 2`
 
 ```
-Use the attached shop image (image 1) as the base. Renovate this bubble tea shop to the next level: upgrade it to a premium flagship store: rich honey-wood panelling, brass details on the counter and bar, a big glowing teacup-shaped lantern hanging at the entrance (no text), a velvet queue rope at the entrance, more lush plants, golden evening light, festive but still cosy. Keep exactly the same camera angle, framing and layout: the tiled roof edge at the top, the entrance and floor in the upper part, the long order counter across the middle with two registers (left and right), the stools on the right, the drink bar along the bottom with blenders on the left, tea urns on the right and the sink in the bottom-right corner, the pink scooter at the top right. Every object stays in the same place and at the same size. No people, no animals, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Use the attached the order counter (image 1) as the base. Renovate it for the next shop level: a polished honey-wood counter front with a pink trim line along the top edge, the same two registers and the same two stools. Keep exactly the same outline, size, angle and position of every object, and keep the transparent background. No people, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+```
+
+#### R3 有座位 shop with seating — the empty room
+**Save as:** `shop_room_t3.jpg`　**Aspect:** same size as the original part
+
+Attach your **full 9:16 empty room** (or the tier below it) as image 1. Then: `python3 tools/shop_layers.py room shop_room_t3.jpg 3`
+
+```
+Use the attached the empty room (image 1) as the base. Renovate it for the next shop level: string lights along the roof beam, a tiled pastel backsplash on the side walls, a framed picture of a tea mountain (no text) on the left wall. Keep exactly the same camera angle, wall lines, floor area and doorway; the room stays EMPTY (no furniture, no people, no text). Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+```
+
+#### R3 有座位 shop with seating — the drink bar
+**Save as:** `shop_bar_t3.webp`　**Aspect:** same size as the original part
+
+Attach the original **bar** cutout (or the tier below it) as image 1. Then: `python3 tools/shop_layers.py tier your_file.png bar 3`
+
+```
+Use the attached the drink bar (image 1) as the base. Renovate it for the next shop level: a tiled pastel-green bar front with brass handles, the same blenders, urns, sink and shelf in the same places. Keep exactly the same outline, size, angle and position of every object, and keep the transparent background. No people, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+```
+
+#### R4 旗艦店 flagship store — the empty room
+**Save as:** `shop_room_t4.jpg`　**Aspect:** same size as the original part
+
+Attach your **full 9:16 empty room** (or the tier below it) as image 1. Then: `python3 tools/shop_layers.py room shop_room_t4.jpg 4`
+
+```
+Use the attached the empty room (image 1) as the base. Renovate it for the next shop level: rich honey-wood wall panelling, golden evening light, a velvet queue rope at the entrance, a big glowing teacup-shaped lantern hanging at the entrance (no text). Keep exactly the same camera angle, wall lines, floor area and doorway; the room stays EMPTY (no furniture, no people, no text). Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+```
+
+#### R4 旗艦店 flagship store — the order counter
+**Save as:** `shop_counter_t4.webp`　**Aspect:** same size as the original part
+
+Attach the original **counter** cutout (or the tier below it) as image 1. Then: `python3 tools/shop_layers.py tier your_file.png counter 4`
+
+```
+Use the attached the order counter (image 1) as the base. Renovate it for the next shop level: a premium dark-wood counter with brass details, the same two registers and stools, a small vase of flowers on top. Keep exactly the same outline, size, angle and position of every object, and keep the transparent background. No people, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
 ### Customers (transparent)
@@ -295,7 +315,7 @@ Use the attached style sheet (image 1) as the style reference: match its line wo
 
 ## P2 — key art (teaser, app icon)
 
-K1 Start screen = **SH1** (the full 9:16 text-free image, saved as `key_title.png`). No separate prompt.
+K1 Start screen = `key_title.jpg`, baked automatically from the shop layers (full 9:16, no text sign). No separate prompt.
 
 #### K2 Branch teaser — 第二家分店：台中
 **Save as:** `key_branch.png`　**Aspect:** 16:9
@@ -318,6 +338,7 @@ Use the attached style sheet (image 1) as the style reference: match its line wo
 ## Checklist
 | Priority | Files | Count |
 |---|---|---|
-| P0 | SH1 (→ key_title + bg_shop_t1), ref_cast_sheet, char_cashier, char_barista, char_st1–6, prop_st1–6 | 16 images |
-| P1 | R2–R4 (→ bg_shop_t2–t4), char_cust1–6, icon_manager | 10 images |
+| Done | room + 9 shop parts + scooter (yours) → shop layers, start screen | 11 images |
+| P0 | ref_cast_sheet, char_cashier, char_barista, char_st1–6, prop_st1–6 | 15 images |
+| P1 | R2–R4 parts (6 edits), char_cust1–6, icon_manager | 13 images |
 | P2 | key_branch, app_icon | 2 images |
