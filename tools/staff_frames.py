@@ -4,6 +4,7 @@ tools/staff_frames.py — 員工動作圖（同一個角色的多張姿勢）→
 
   python3 tools/staff_frames.py 角色名 姿勢=圖檔 [姿勢=圖檔 ...]
   例：python3 tools/staff_frames.py cashier idle=a.webp order=b.webp serve=c.webp
+      python3 tools/staff_frames.py cust1 wait=a.webp drink=b.webp     （客人：排隊 / 拿到飲料）
 
 1. 去掉去背後殘留的小雜點（只留最大的那一塊和附近的部分，例如手上的杯子）
 2. 同一個角色的所有姿勢用「同一個裁切框」（全部姿勢的聯集），所以換姿勢時腳不會跳
@@ -44,7 +45,8 @@ def main(name, pairs):
     imgs = {pose: clean(Image.open(f).convert("RGBA")) for pose, f in pairs}
     boxes = [im.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox() for im in imgs.values()]
     box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
-    print(f"{name}: shared box {box}")
+    # 身高（原圖像素）：客人用這個保留彼此的高矮比例（柴犬、小孩比大人矮），見 js/scene.js 的 CAST.customers
+    print(f"{name}: shared box {box}  figure height {box[3] - box[1]}px")
     for pose, im in imgs.items():
         c = im.crop(box)
         c = c.resize((round(c.width * OUT_H / c.height), OUT_H), Image.LANCZOS)

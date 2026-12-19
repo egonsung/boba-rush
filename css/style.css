@@ -151,10 +151,14 @@ b { font-variant-numeric: tabular-nums; }
 .fig.staff .spr img { object-position: 50% 100%; }   /* 動作圖：腳貼齊底部 */
 .fig.working .spr { animation: work .28s infinite alternate; transform-origin: 50% 100%; }
 @keyframes work { to { transform: translateY(-3px) rotate(-6deg); } }
-.cust { transition: transform .3s; }
-.cust.c0 { opacity: .85; } .cust.c1 { opacity: .92; }
-.cust.leave { animation: leave .35s forwards; }
-@keyframes leave { to { transform: translate(-10%, -8px) scale(.8); opacity: 0; } }
+.cust .spr img { object-position: 50% 100%; }
+.cust.leave { animation: leave .65s ease-in forwards; }   /* 拿到飲料：開心跳一下，往左（入口）走出去 */
+@keyframes leave {
+  0% { transform: translateX(-50%); }
+  25% { transform: translate(-50%, -10%); }
+  45% { transform: translateX(-50%); opacity: 1; }
+  100% { transform: translateX(-150%); opacity: 0; }
+}
 
 /* 工作面板（接單 / 製作 / 出杯）：點面板本身 = 做工作，⬆ = 升級。圖層的 z-index 是像素 y（最多 ~2000），面板要更高 */
 .chip { position: absolute; z-index: 5000; width: 32%; padding: 2px 4px 3px; display: flex; flex-direction: column; gap: 2px;

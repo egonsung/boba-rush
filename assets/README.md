@@ -9,7 +9,7 @@ Prompt 與完整清單見 `docs/art-prompts.md`。
 | 翻修 | `shop_<件>_t2..4.webp`、`shop_room_t2..4.jpg` | prompt R2–R4 → `tools/shop_layers.py tier` / `room` |
 | 店裡員工動作圖 | `char_cashier_idle / order / serve.webp`、`char_barista_idle / ready / shake1 / shake2.webp` | 你生成的姿勢 → `python3 tools/staff_frames.py 角色 姿勢=圖 ...`（去雜點、同一裁切框、腳對齊） |
 | 菜單卡角色 | `char_st1..6.png` | 透明背景 1:1 |
-| 客人 | `char_cust1..6.png` | 透明背景 1:1 |
+| 客人（10 位 × 2 姿勢） | `char_cust1..10_wait / drink.webp` | 你生成的姿勢 → `python3 tools/staff_frames.py cust<n> wait=圖 drink=圖`，再到 `js/scene.js` 的 `CAST.customers` 加一行（寬高比 + 工具印出的身高） |
 | 飲料卡道具 | `prop_st1..6.png` | 透明背景 1:1 |
 | 圖示 | `icon_manager.png` | 透明背景 1:1 |
 | 主視覺 | `key_title.jpg`（開始畫面，由圖層自動合成）、`key_branch.png`（分店預告）、`app_icon.png` | |
@@ -25,3 +25,5 @@ Prompt 與完整清單見 `docs/art-prompts.md`。
 員工姿勢（遊戲自動切換）：
 - 阿珠姨：剛賣出一杯 → 遞飲料（serve）；接單中 → 寫單（order）；出杯中 → 遞飲料；沒事 → 待機（idle）
 - 小葵：製作中 → 搖（shake1 / shake2 每 0.14 秒輪流）；有單可做 → 舉起雪克杯（ready）；沒事 → 叉腰（idle）
+- 客人：排隊時用 wait；排最前面的客人被出杯時換成 drink，跳一下往左（入口）走出去，後面的往前補。10 位洗牌輪流，不會連續同一位。
+  身高照原圖比例（1700px = 標準身高），所以柴犬、小朋友、阿嬤會比較矮。

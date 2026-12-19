@@ -19,8 +19,8 @@ const SPOTS = {
   delivery: { chip: { left: 60, top: 18.3 } },  // 機車上方（買了外送，機車才會出現）
   cashier: { x: 37, y: 47.6, h: 12.5 },         // 左收銀機前（腳要在櫃台圖層底部之下，才會畫在櫃台前面）
   barista: { x: 22, y: 56.2, h: 12.5 },         // 吧台左端、果汁機旁
-  queue: [{ x: 57, y: 32 }, { x: 47, y: 33 }, { x: 37, y: 34.6 }],   // 最後一個 = 排最前面
-  custH: 8.4,
+  queue: [{ x: 57, y: 32 }, { x: 49, y: 33 }, { x: 41, y: 34.6 }],   // 最後一個 = 排最前面
+  custH: 11,   // 1700px 高的客人；矮的客人（柴犬、小孩、阿嬤）按比例變矮
 };
 
 // 角色名單（美術 prompt 用同一份名單，見 docs/art-prompts.md）
@@ -37,7 +37,31 @@ export const CAST = {
     { file: 'char_st6.png', ph: () => PLACEHOLDER.monkey() },
   ],
 };
-const CUSTOMERS = 6;
+// 客人 10 位 × 2 個姿勢（tools/staff_frames.py 產生）：char_cust<n>_wait.webp（排隊）/ _drink.webp（拿到飲料離開）
+//   aspect = 寬 / 高；hp = 原圖身高（px），用來保留高矮比例：1700px 的人 = SPOTS.custH
+CAST.customers = [
+  { name: '運動少年', aspect: 268 / 600, hp: 1691 },
+  { name: '阿伯', aspect: 307 / 600, hp: 1630 },
+  { name: '高中生', aspect: 201 / 600, hp: 1606 },
+  { name: '阿嬤', aspect: 398 / 600, hp: 1349 },
+  { name: '上班族', aspect: 318 / 600, hp: 1502 },
+  { name: '柴犬', aspect: 351 / 600, hp: 1248 },
+  { name: '觀光客', aspect: 308 / 600, hp: 1698 },
+  { name: '大學生', aspect: 264 / 600, hp: 1673 },
+  { name: '小朋友', aspect: 367 / 600, hp: 1360 },
+  { name: '畫家', aspect: 214 / 600, hp: 1674 },
+];
+const CUST_REF_H = 1700;
+let custOrder = [];   // 客人出場順序（每天洗牌一次，排完再洗）
+const custAt = (i) => {
+  while (custOrder.length <= i) {
+    const deck = CAST.customers.map((_, k) => k);
+    for (let k = deck.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [deck[k], deck[j]] = [deck[j], deck[k]]; }
+    if (custOrder.length && deck[0] === custOrder[custOrder.length - 1]) deck.push(deck.shift());   // 接縫不要連續同一位
+    custOrder.push(...deck);
+  }
+  return custOrder[i];
+};
 
 export const els = {};
 let cache = new Map(), custShift = 0;
@@ -146,7 +170,7 @@ export function buildScene(S, handlers) {
   stage.innerHTML = `
     <img class="layer layer-room" alt="" draggable="false" src="assets/shop_room.jpg" style="left:0;top:0;width:100%;height:100%;z-index:0">
     ${SHOP_LAYERS.map(layer).join('')}
-    ${SPOTS.queue.map((p, k) => `<div class="fig cust c${k}" style="left:${p.x}%;bottom:${100 - p.y}%;height:${SPOTS.custH}%;z-index:${zOfFeet(p.y)}"></div>`).join('')}
+    ${SPOTS.queue.map((p, k) => `<div class="fig cust c${k}" style="left:${p.x}%;bottom:${100 - p.y}%;z-index:${zOfFeet(p.y)}"></div>`).join('')}
     ${staff('cashier')}
     ${staff('barista')}
     <div class="deliv" style="${pos(SPOTS.delivery.chip)}">
@@ -230,6 +254,8 @@ export function buildScene(S, handlers) {
   });
 
   custShift = 0;
+  custOrder = [];
+  CAST.customers.forEach((_, k) => ['wait', 'drink'].forEach((pose) => { new Image().src = `assets/char_cust${k + 1}_${pose}.webp`; }));
   drawCustomers();
   applyTierArt(S);
   sceneEl.scrollTop = 0;
@@ -237,19 +263,27 @@ export function buildScene(S, handlers) {
 }
 window.addEventListener('resize', layoutShop);
 
-// 客人：3 個排隊位置，每出一杯就換下一位
+// 客人：3 個排隊位置（最後一個 = 排最前面），每出一杯：最前面的客人換成拿飲料的姿勢走掉，後面的往前補
+function custHTML(el, n, pose) {
+  const c = CAST.customers[n];
+  el.style.height = (SPOTS.custH * c.hp / CUST_REF_H) + '%';
+  el.style.aspectRatio = c.aspect;
+  el.innerHTML = sprite(`char_cust${n + 1}_${pose}.webp`, PLACEHOLDER.customer(n + 1));
+}
 function drawCustomers() {
-  els.custs.forEach((el, k) => {
-    const n = ((custShift + k) % CUSTOMERS) + 1;
-    el.innerHTML = sprite(`char_cust${n}.png`, PLACEHOLDER.customer(n));
-  });
+  const len = els.custs.length;
+  els.custs.forEach((el, k) => custHTML(el, custAt(custShift + (len - 1 - k)), 'wait'));
 }
 let handUntil = 0;   // 賣出一杯後，阿姨把飲料遞出去的時間
+let leaving = false;
 export function serveCustomer() {
   handUntil = performance.now() + 700;
+  if (leaving) return;   // 上一位還在走（出杯很快的時候）→ 只算錢，不重播動畫
+  leaving = true;
   const front = els.custs[els.custs.length - 1];
+  custHTML(front, custAt(custShift), 'drink');
   front.classList.remove('leave'); void front.offsetWidth; front.classList.add('leave');
-  setTimeout(() => { custShift++; drawCustomers(); front.classList.remove('leave'); }, 350);
+  setTimeout(() => { custShift++; drawCustomers(); front.classList.remove('leave'); leaving = false; }, 650);
 }
 
 // ---------- 每幀更新 ----------

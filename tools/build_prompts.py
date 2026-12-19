@@ -225,11 +225,9 @@ Customers: 4 humans + 2 animals (see C1–C6). **Later (not in this build):** fl
                       if opaque else
                       f"Attach the original **{part}** cutout (or the tier below it) as image 1. Then: `python3 tools/shop_layers.py tier your_file.png {part} {n}`")))
 
-    md.append("### Customers (transparent)\n\n")
-    for i, (f, label, desc) in enumerate(CUSTOMERS):
-        md.append(block(f"C{i + 1} {label}", f"`{f}`", p(
-            REF_STYLE, f"A customer character for the same game: {desc}. Full body, front three-quarter view facing the viewer (they wait in line "
-            "facing the counter, which is towards the camera), happy.", SHOP_SPRITE), aspect="1:1"))
+    md.append("### Customers (done: yours)\n\n10 customers × 2 poses (waiting / holding the drink), cut by "
+              "`python3 tools/staff_frames.py cust<n> wait=a.webp drink=b.webp` → `char_cust<n>_wait.webp` / `_drink.webp`. "
+              "Add more the same way, then add a line to `CAST.customers` in `js/scene.js` (aspect + the height the tool prints).\n\n")
 
     md.append("### Icons\n\n")
     md.append(block("I1 Manager badge", "`icon_manager.png`", p(
@@ -257,7 +255,8 @@ Customers: 4 humans + 2 animals (see C1–C6). **Later (not in this build):** fl
 | Done | room + 9 shop parts + scooter (yours) → shop layers, start screen | 11 images |
 | Done | 阿珠姨 3 poses + 小葵 4 poses (yours) → `tools/staff_frames.py` | 7 images |
 | P0 | ref_cast_sheet, char_st1–6, prop_st1–6 | 13 images |
-| P1 | R2–R4 parts (6 edits), char_cust1–6, icon_manager | 13 images |
+| Done | 10 customers × 2 poses (yours) → `tools/staff_frames.py` | 20 images |
+| P1 | R2–R4 parts (6 edits), icon_manager | 7 images |
 | P2 | key_branch, app_icon | 2 images |
 """)
     Path(__file__).resolve().parent.parent.joinpath("docs/art-prompts.md").write_text("".join(md), encoding="utf-8")

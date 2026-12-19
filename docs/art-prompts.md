@@ -260,49 +260,9 @@ Attach the original **counter** cutout (or the tier below it) as image 1. Then: 
 Use the attached the order counter (image 1) as the base. Renovate it for the next shop level: a premium dark-wood counter with brass details, the same two registers and stools, a small vase of flowers on top. Keep exactly the same outline, size, angle and position of every object, and keep the transparent background. No people, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
-### Customers (transparent)
+### Customers (done: yours)
 
-#### C1 上班族 office worker
-**Save as:** `char_cust1.png`　**Aspect:** 1:1
-
-```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a young office worker with a lanyard and loose tie, holding a phone. Full body, front three-quarter view facing the viewer (they wait in line facing the counter, which is towards the camera), happy. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
-
-#### C2 阿嬤 grandma
-**Save as:** `char_cust2.png`　**Aspect:** 1:1
-
-```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a smiling grandma with a bun, cardigan and a red-and-white striped market bag. Full body, front three-quarter view facing the viewer (they wait in line facing the counter, which is towards the camera), happy. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
-
-#### C3 高中生 high-schooler
-**Save as:** `char_cust3.png`　**Aspect:** 1:1
-
-```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a high-school student in a plain generic uniform (no school emblem), backpack, headphones around the neck. Full body, front three-quarter view facing the viewer (they wait in line facing the counter, which is towards the camera), happy. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
-
-#### C4 黑熊遊客 bear tourist
-**Save as:** `char_cust4.png`　**Aspect:** 1:1
-
-```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a Formosan black bear tourist with a sun hat and a small camera. Full body, front three-quarter view facing the viewer (they wait in line facing the counter, which is towards the camera), happy. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
-
-#### C5 阿伯 grandpa
-**Save as:** `char_cust5.png`　**Aspect:** 1:1
-
-```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a grandpa with a flat cap and a walking cane, thumbs up. Full body, front three-quarter view facing the viewer (they wait in line facing the counter, which is towards the camera), happy. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
-
-#### C6 石虎 leopard-cat kid
-**Save as:** `char_cust6.png`　**Aspect:** 1:1
-
-```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a small Formosan leopard cat kid with a yellow school hat and a balloon. Full body, front three-quarter view facing the viewer (they wait in line facing the counter, which is towards the camera), happy. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
+10 customers × 2 poses (waiting / holding the drink), cut by `python3 tools/staff_frames.py cust<n> wait=a.webp drink=b.webp` → `char_cust<n>_wait.webp` / `_drink.webp`. Add more the same way, then add a line to `CAST.customers` in `js/scene.js` (aspect + the height the tool prints).
 
 ### Icons
 
@@ -341,5 +301,6 @@ Use the attached style sheet (image 1) as the style reference: match its line wo
 | Done | room + 9 shop parts + scooter (yours) → shop layers, start screen | 11 images |
 | Done | 阿珠姨 3 poses + 小葵 4 poses (yours) → `tools/staff_frames.py` | 7 images |
 | P0 | ref_cast_sheet, char_st1–6, prop_st1–6 | 13 images |
-| P1 | R2–R4 parts (6 edits), char_cust1–6, icon_manager | 13 images |
+| Done | 10 customers × 2 poses (yours) → `tools/staff_frames.py` | 20 images |
+| P1 | R2–R4 parts (6 edits), icon_manager | 7 images |
 | P2 | key_branch, app_icon | 2 images |
