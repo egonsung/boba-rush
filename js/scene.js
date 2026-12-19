@@ -17,16 +17,17 @@ const SPOTS = {
   serve: { chip: { right: 1, top: 35.1 } },     // 右側：右邊收銀機 / 高腳椅
   prep: { chip: { left: 34, top: 54.6 } },      // 吧台冰箱門（備料台上方）
   delivery: { chip: { left: 60, top: 18.3 } },  // 機車上方（買了外送，機車才會出現）
-  cashier: { x: 37, y: 47.2, h: 8.9 },          // 左收銀機前（腳要在櫃台圖層底部之下，才會畫在櫃台前面）
-  barista: { x: 24, y: 55.6, h: 10.5 },         // 吧台左端、果汁機旁
+  cashier: { x: 37, y: 47.6, h: 12.5 },         // 左收銀機前（腳要在櫃台圖層底部之下，才會畫在櫃台前面）
+  barista: { x: 22, y: 56.2, h: 12.5 },         // 吧台左端、果汁機旁
   queue: [{ x: 57, y: 32 }, { x: 47, y: 33 }, { x: 37, y: 34.6 }],   // 最後一個 = 排最前面
   custH: 8.4,
 };
 
 // 角色名單（美術 prompt 用同一份名單，見 docs/art-prompts.md）
 export const CAST = {
-  cashier: { file: 'char_cashier.png', ph: () => PLACEHOLDER.person('#E2647C', '#5A3A22', true) },
-  barista: { file: 'char_barista.png', ph: () => PLACEHOLDER.person('#6DBB4F', '#2B1D14') },
+  // 店裡的兩位員工有動作圖（tools/staff_frames.py 產生）：char_<角色>_<姿勢>.webp，aspect = 寬 / 高
+  cashier: { poses: ['idle', 'order', 'serve'], aspect: 285 / 600, ph: () => PLACEHOLDER.person('#E2647C', '#5A3A22', true) },
+  barista: { poses: ['idle', 'ready', 'shake1', 'shake2'], aspect: 335 / 600, ph: () => PLACEHOLDER.person('#6DBB4F', '#2B1D14') },
   drinks: [
     { file: 'char_st1.png', ph: () => PLACEHOLDER.bear('#F6E7D2') },
     { file: 'char_st2.png', ph: () => PLACEHOLDER.person('#C98A55', '#DDD', false, true) },
@@ -136,13 +137,18 @@ export function buildScene(S, handlers) {
   const stage = document.createElement('div');   // 整張原圖大小的舞台，鏡頭（.shop）只露出一部分
   stage.className = 'stage';
   const fig = (cls, file, ph, x, y, h) => `<div class="fig ${cls}" style="left:${x}%;bottom:${100 - y}%;height:${h}%;z-index:${zOfFeet(y)}">${sprite(file, ph)}</div>`;
+  // 員工：一張 <img>，每幀依遊戲狀態換姿勢（缺圖時用佔位圖）
+  const staff = (who) => {
+    const c = CAST[who], p = SPOTS[who];
+    return `<div class="fig staff ${who} worker-${who === 'cashier' ? 'order' : 'prep'}" style="left:${p.x}%;bottom:${100 - p.y}%;height:${p.h}%;aspect-ratio:${c.aspect};z-index:${zOfFeet(p.y)}">${sprite(`char_${who}_${c.poses[0]}.webp`, c.ph())}</div>`;
+  };
   const layer = (L) => `<img class="layer layer-${L.id}" alt="" draggable="false" src="assets/${L.file}" style="left:${pctX(L.x)}%;top:${pctY(L.y)}%;width:${pctX(L.w)}%;height:${pctY(L.h)}%;z-index:${L.y + L.h}">`;
   stage.innerHTML = `
     <img class="layer layer-room" alt="" draggable="false" src="assets/shop_room.jpg" style="left:0;top:0;width:100%;height:100%;z-index:0">
     ${SHOP_LAYERS.map(layer).join('')}
     ${SPOTS.queue.map((p, k) => `<div class="fig cust c${k}" style="left:${p.x}%;bottom:${100 - p.y}%;height:${SPOTS.custH}%;z-index:${zOfFeet(p.y)}"></div>`).join('')}
-    ${fig('cashier worker-order', CAST.cashier.file, CAST.cashier.ph(), SPOTS.cashier.x, SPOTS.cashier.y, SPOTS.cashier.h)}
-    ${fig('barista worker-prep', CAST.barista.file, CAST.barista.ph(), SPOTS.barista.x, SPOTS.barista.y, SPOTS.barista.h)}
+    ${staff('cashier')}
+    ${staff('barista')}
     <div class="deliv" style="${pos(SPOTS.delivery.chip)}">
       <button class="deliv-buy"></button>
       <div class="deliv-on hidden"><b>外送</b><span class="deliv-x">×${CONFIG.delivery.priceMult}</span><div class="deliv-bar"><i></i></div></div>
@@ -172,6 +178,10 @@ export function buildScene(S, handlers) {
   sceneEl.appendChild(wrap);
   els.shop = shop;
   els.stage = stage;
+  for (const who of ['cashier', 'barista']) {
+    els[who] = q(stage, '.staff.' + who);
+    CAST[who].poses.forEach((pose) => { new Image().src = `assets/char_${who}_${pose}.webp`; });   // 先載入，換姿勢不會閃
+  }
   els.layers = [[q(shop, '.layer-room'), 'shop_room.jpg'], ...SHOP_LAYERS.map((L) => [q(shop, '.layer-' + L.id), L.file])];
   els.scooter = q(shop, '.layer-scooter');
   shop.style.setProperty('--deliv-dur', CONFIG.delivery.duration + 's');
@@ -234,7 +244,9 @@ function drawCustomers() {
     el.innerHTML = sprite(`char_cust${n}.png`, PLACEHOLDER.customer(n));
   });
 }
+let handUntil = 0;   // 賣出一杯後，阿姨把飲料遞出去的時間
 export function serveCustomer() {
+  handUntil = performance.now() + 700;
   const front = els.custs[els.custs.length - 1];
   front.classList.remove('leave'); void front.offsetWidth; front.classList.add('leave');
   setTimeout(() => { custShift++; drawCustomers(); front.classList.remove('leave'); }, 350);
@@ -267,7 +279,7 @@ function renderTask(S, st, e, tp) {
     e.mgrTimer.style.width = (st.manager && can ? Math.min(1, st.idle / CONFIG.manager.delay) * 100 : 0) + '%';
   }
   e.band.classList.toggle('ready', can && !st.busy);
-  if (e.worker) e.worker.classList.toggle('working', st.busy);
+  if (e.worker && !e.worker.querySelector('img')) e.worker.classList.toggle('working', st.busy);   // 只有佔位圖才用跳動動畫
 
   const cost = L.upgradeCost(S, st);
   const ms = L.nextMilestone(CONFIG, st.level);
@@ -278,9 +290,23 @@ function renderTask(S, st, e, tp) {
   e.mgrBadge.classList.toggle('hidden', !st.manager);
 }
 
+// 員工姿勢：阿姨 = 遞飲料（剛賣出）> 寫單（接單中）> 遞飲料（出杯中）> 待機；小葵 = 搖（製作中，兩張輪流）> 準備（有單可做）> 待機
+function setPose(who, pose) {
+  const img = els[who]?.querySelector('img');
+  if (!img) return;   // 缺圖 → 已換成佔位圖
+  const src = `assets/char_${who}_${pose}.webp`;
+  if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+}
+function renderStaff(S) {
+  const now = performance.now();
+  setPose('cashier', now < handUntil ? 'serve' : S.order.busy ? 'order' : S.serve.busy ? 'serve' : 'idle');
+  setPose('barista', S.prep.busy ? (Math.floor(now / 140) % 2 ? 'shake2' : 'shake1') : L.canStart(S, S.prep) ? 'ready' : 'idle');
+}
+
 export function renderScene(S) {
   const tp = L.throughput(S);
   for (const id of L.TASK_IDS) renderTask(S, S[id], els[id], tp);
+  renderStaff(S);
 
   // 翻修 / 分店預告
   const nt = L.nextTier(S);

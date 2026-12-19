@@ -148,6 +148,7 @@ b { font-variant-numeric: tabular-nums; }
 .layer-scooter.driving { animation: drive var(--deliv-dur, 3s) ease-in-out infinite; }
 @keyframes drive { 0% { transform: none; } 30%, 70% { transform: translateX(70%); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .fig { position: absolute; aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; }
+.fig.staff .spr img { object-position: 50% 100%; }   /* 動作圖：腳貼齊底部 */
 .fig.working .spr { animation: work .28s infinite alternate; transform-origin: 50% 100%; }
 @keyframes work { to { transform: translateY(-3px) rotate(-6deg); } }
 .cust { transition: transform .3s; }

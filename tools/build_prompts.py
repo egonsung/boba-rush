@@ -255,7 +255,8 @@ Customers: 4 humans + 2 animals (see C1–C6). **Later (not in this build):** fl
 | Priority | Files | Count |
 |---|---|---|
 | Done | room + 9 shop parts + scooter (yours) → shop layers, start screen | 11 images |
-| P0 | ref_cast_sheet, char_cashier, char_barista, char_st1–6, prop_st1–6 | 15 images |
+| Done | 阿珠姨 3 poses + 小葵 4 poses (yours) → `tools/staff_frames.py` | 7 images |
+| P0 | ref_cast_sheet, char_st1–6, prop_st1–6 | 13 images |
 | P1 | R2–R4 parts (6 edits), char_cust1–6, icon_manager | 13 images |
 | P2 | key_branch, app_icon | 2 images |
 """)

@@ -7,7 +7,8 @@ Prompt 與完整清單見 `docs/art-prompts.md`。
 |---|---|---|
 | 店面圖層 | `shop_room.jpg`（空房間）、`shop_counter / bar / toppings / board / plant_a..c / stool / basket / scooter.webp` | 你拆好的素材 → `tools/shop_layers.py`（位置自動從原圖比對） |
 | 翻修 | `shop_<件>_t2..4.webp`、`shop_room_t2..4.jpg` | prompt R2–R4 → `tools/shop_layers.py tier` / `room` |
-| 員工 | `char_cashier.png`、`char_barista.png`（站在店面圖裡）、`char_st1..6.png`（菜單卡） | 透明背景 1:1 |
+| 店裡員工動作圖 | `char_cashier_idle / order / serve.webp`、`char_barista_idle / ready / shake1 / shake2.webp` | 你生成的姿勢 → `python3 tools/staff_frames.py 角色 姿勢=圖 ...`（去雜點、同一裁切框、腳對齊） |
+| 菜單卡角色 | `char_st1..6.png` | 透明背景 1:1 |
 | 客人 | `char_cust1..6.png` | 透明背景 1:1 |
 | 飲料卡道具 | `prop_st1..6.png` | 透明背景 1:1 |
 | 圖示 | `icon_manager.png` | 透明背景 1:1 |
@@ -20,3 +21,7 @@ Prompt 與完整清單見 `docs/art-prompts.md`。
 
 文字：大招牌不在素材裡（已經沒有了）；ORDER 黑板與 MENU 立牌上還有這兩個通用英文字，沒有品牌名，風險低。
 放完圖跑一次 `python3 tools/assets.py shrink`，把太大的圖縮小（手機載入比較快）。
+
+員工姿勢（遊戲自動切換）：
+- 阿珠姨：剛賣出一杯 → 遞飲料（serve）；接單中 → 寫單（order）；出杯中 → 遞飲料；沒事 → 待機（idle）
+- 小葵：製作中 → 搖（shake1 / shake2 每 0.14 秒輪流）；有單可做 → 舉起雪克杯（ready）；沒事 → 叉腰（idle）
