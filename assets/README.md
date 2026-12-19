@@ -5,7 +5,7 @@ Prompt 與完整清單見 `docs/art-prompts.md`。
 
 | 類別 | 檔名 | 怎麼來 |
 |---|---|---|
-| 背景（每個翻修等級 3 張） | `bg_store_t1..4.png`、`bg_prep_t1..4.png`、`bg_stations_t1..4.png` | `python3 tools/assets.py slice master_tierN.png N` |
+| 背景 | `bg_store_t1..4.png`（店面，每個翻修等級一張）、`bg_prep_t1.png`、`bg_stations_t1.png` | prompt Z1–Z3、R2–R4；21:9 / 1:1 |
 | 員工 | `char_cashier.png`、`char_barista.png`、`char_st1..6.png` | 透明背景 1:1 |
 | 客人 | `char_cust1..6.png` | 透明背景 1:1 |
 | 備料站道具 | `prop_st1..6.png`、`prop_tray.png`、`prop_sealer.png`、`prop_cups.png` | 透明背景 1:1 |

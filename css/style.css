@@ -80,6 +80,8 @@ b { font-variant-numeric: tabular-nums; }
 .howto { font-size: 17px; line-height: 1.6; margin: 0 0 28px; background: var(--cream); padding: 12px 16px; border-radius: var(--radius); }
 .green { color: var(--matcha-dark); font-weight: 900; }
 .start-art { position: absolute; inset: 0; background: url(../assets/key_title.png) center/cover no-repeat; opacity: .9; }
+/* 主視覺很滿：中間加一層奶茶色柔光，標題和按鈕才讀得清楚 */
+.start-art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 45% at 50% 58%, #F6E7D2f0 0 45%, #F6E7D200 100%); }
 .start-inner { position: relative; }
 .start-info { margin: 14px 0 0; color: var(--tea-dark); font-size: 13px; min-height: 1em; }
 .btn-link { margin-top: 10px; background: none; color: var(--tea-dark); font-size: 12px; text-decoration: underline; opacity: .7; }
