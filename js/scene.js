@@ -136,7 +136,7 @@ export function buildScene(S, handlers) {
   const stage = document.createElement('div');   // 整張原圖大小的舞台，鏡頭（.shop）只露出一部分
   stage.className = 'stage';
   const fig = (cls, file, ph, x, y, h) => `<div class="fig ${cls}" style="left:${x}%;bottom:${100 - y}%;height:${h}%;z-index:${zOfFeet(y)}">${sprite(file, ph)}</div>`;
-  const layer = (L) => `<img class="layer layer-${L.id}" alt="" draggable="false" src="assets/${L.file}" style="left:${pctX(L.x)}%;top:${pctY(L.y)}%;width:${L.w / SHOP_CROP.w * 100}%;height:${L.h / SHOP_CROP.h * 100}%;z-index:${L.y + L.h}">`;
+  const layer = (L) => `<img class="layer layer-${L.id}" alt="" draggable="false" src="assets/${L.file}" style="left:${pctX(L.x)}%;top:${pctY(L.y)}%;width:${pctX(L.w)}%;height:${pctY(L.h)}%;z-index:${L.y + L.h}">`;
   stage.innerHTML = `
     <img class="layer layer-room" alt="" draggable="false" src="assets/shop_room.jpg" style="left:0;top:0;width:100%;height:100%;z-index:0">
     ${SHOP_LAYERS.map(layer).join('')}
