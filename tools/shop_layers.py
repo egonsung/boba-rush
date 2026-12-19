@@ -12,7 +12,7 @@ tools/shop_layers.py — 把「拆開的店面素材」變成遊戲用的圖層�
       在原圖裡找出素材的位置與大小（模板比對），縮到跟房間同比例，存成 assets/shop_<名稱>.webp，
       位置寫進 tools/shop_layers.json，再重新產生 js/shop_layers.js 與開始畫面 assets/key_title.jpg
   python3 tools/shop_layers.py room 空房間.jpg [等級]
-      空房間（跟原圖同尺寸 9:16）→ assets/shop_room.jpg（裁成遊戲上半部的範圍）；給等級 2–4 → shop_room_t<等級>.jpg（翻修）
+      空房間（跟原圖同尺寸 9:16）→ assets/shop_room.jpg；給等級 2–4 → shop_room_t<等級>.jpg（翻修）
   python3 tools/shop_layers.py tier 編輯過的素材.png 名稱 等級
       翻修版的某一件（例如櫃台）→ 縮到跟原本那一層一樣大 → assets/shop_<名稱>_t<等級>.webp，位置沿用
   python3 tools/shop_layers.py build
@@ -32,7 +32,7 @@ DATA = ROOT / "tools" / "shop_layers.json"
 OUT_JS = ROOT / "js" / "shop_layers.js"
 
 FULL = (1125, 2000)          # 原圖尺寸
-CROP = (0, 230, 1125, 1280)  # 遊戲上半部顯示的範圍（屋簷下 → 吧台底），跟 js/scene.js 的 SPOTS 對應
+CROP = (0, 230, 1125, 1280)  # 螢幕矮的時候鏡頭最多裁到這裡（屋簷下）；SHOP_CROP.y 給 js/scene.js 用
 
 
 def load():
@@ -90,9 +90,7 @@ def room(path, tier=None):
     if img.size != FULL:
         img = img.resize(FULL, Image.LANCZOS)
     out = ASSETS / (f"shop_room_t{tier}.jpg" if tier else "shop_room.jpg")
-    img.crop(CROP).save(out, quality=86, optimize=True)
-    if not tier:
-        img.save(ROOT / "tools" / "shop_room_full.jpg", quality=86, optimize=True)   # 給開始畫面合成用
+    img.save(out, quality=86, optimize=True)   # 整張（遊戲的鏡頭自己決定看哪一段）
     print(f"  → {out.name} {CROP[2] - CROP[0]}×{CROP[3] - CROP[1]}  {out.stat().st_size // 1024} KB")
     build()
 
@@ -121,7 +119,7 @@ def build():
     js.append("];")
     OUT_JS.write_text("\n".join(js) + "\n")
     print(f"wrote {OUT_JS.relative_to(ROOT)} ({len(layers)} layers)")
-    full = ROOT / "tools" / "shop_room_full.jpg"
+    full = ASSETS / "shop_room.jpg"
     if full.exists():   # 開始畫面：整張 9:16（含畫面外的備料台），沒有文字招牌
         canvas = Image.open(full).convert("RGBA")
         for name, L in layers:

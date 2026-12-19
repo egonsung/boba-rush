@@ -128,13 +128,13 @@ def build():
 ┌──────────────────────────────┐
 │ HUD (game UI, not art)        │
 ├──────────────────────────────┤
-│ TOP ≈55%  YOUR SHOP (layers)   │  empty room + your parts (tools/shop_layers.py), shown
-│   [接單] chip  ← entrance      │  from under the roof edge to the bottom of the bar.
+│ FULL SCREEN  YOUR SHOP (layers)│  empty room + your parts (tools/shop_layers.py); on short
+│   [接單] chip  ← entrance      │  screens the camera trims the roof first, then the bottom.
 │        customers queue         │  The game puts buttons on fixed spots:
 │   cashier · counter · [出杯]   │   接單 top-left · 出杯 right · 製作 bottom-middle
 │   barista · bar · [製作]       │   外送 on the scooter · 翻修 top-right
-├──────────────────────────────┤
-│ BOTTOM  飲料菜單 drinks menu   │  2 × 3 upgrade cards (game UI); each card shows a
+├── 飲料菜單 ▼ (strip) ─────────┤  ← bottom of the screen
+│ SCROLL DOWN  drinks menu       │  2 × 3 upgrade cards (game UI); each card shows a
 │  [紅茶] [珍奶] [鮮奶茶]        │  small prop + the drink's staff character
 │  [黑糖] [芋圓] [烏龍]          │
 └──────────────────────────────┘

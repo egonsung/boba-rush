@@ -107,8 +107,9 @@ b { font-variant-numeric: tabular-nums; }
 .boost-banner { margin-top: 6px; text-align: center; font-weight: 900; background: var(--gold); border-radius: 99px; padding: 2px; animation: pulse .6s infinite alternate; }
 
 /* ---------- 場景 v0.4：上 = 店面插圖（三個工作在圖上），下 = 飲料菜單 2×3，一個畫面不捲動 ---------- */
-.scene { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column;
-  padding-bottom: var(--safe-bot); transition: filter .6s; overflow: hidden; }
+.scene { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; transition: filter .6s;
+  overflow-x: hidden; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.scene::-webkit-scrollbar { display: none; }   /* 兩段：店面（一整個畫面）↕ 飲料菜單（往下滑） */
 .scene.night { filter: brightness(.55) saturate(.8) hue-rotate(-10deg); }
 .shake { animation: shake .25s; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
@@ -138,8 +139,9 @@ b { font-variant-numeric: tabular-nums; }
 .up.hire-ready::after { content: "長"; position: absolute; top: -7px; right: -7px; width: 16px; height: 16px; border-radius: 50%; background: var(--pink); color: #fff; font-size: 10px; line-height: 16px; border: 2px solid var(--ink); }
 
 /* ===== 上：店面插圖（scene.js 依比例算寬高） ===== */
-.shop-wrap { flex: none; display: flex; justify-content: center; background: #E9D6BE; border-bottom: 3px solid var(--ink); }
-.shop { position: relative; flex: none; overflow: hidden; isolation: isolate; }   /* 圖層 z-index 只在店裡比，不蓋到引導和彈窗 */
+.shop-wrap { flex: none; scroll-snap-align: start; background: #E9D6BE; }
+.shop { position: relative; width: 100%; overflow: hidden; isolation: isolate; }
+.stage { position: absolute; left: 0; width: 100%; }   /* 整張原圖；scene.js 設定高度與往上移多少 */   /* 圖層 z-index 只在店裡比，不蓋到引導和彈窗 */
 .layer { position: absolute; display: block; pointer-events: none; user-select: none; -webkit-user-select: none; }
 .layer.hidden { display: none; }
 .layer-scooter { transition: opacity .3s; }
@@ -184,8 +186,12 @@ b { font-variant-numeric: tabular-nums; }
 .deliv-bar i { display: block; height: 100%; width: 0; background: var(--pink); }
 
 /* ===== 下：飲料菜單 2×3（升級卡：決定每杯售價） ===== */
-.menu { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 6px 6px; gap: 4px; }
-.menu-head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--tea-dark); white-space: nowrap; }
+.menu { flex: none; scroll-snap-align: end; display: flex; flex-direction: column; padding: 0 6px calc(6px + var(--safe-bot)); gap: 4px;
+  background: var(--milk, #F6E7D2); border-top: 3px solid var(--ink); }
+.menu-head { display: flex; align-items: center; gap: 8px; height: 36px; margin: 0 -6px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--tea-dark);
+  white-space: nowrap; background: var(--cream); border: 0; border-bottom: 2px solid #E8D6BF; text-align: left; }
+.menu-badge { font-size: 11px; font-weight: 900; color: #fff; background: var(--matcha); border: 2px solid var(--ink); border-radius: 99px; padding: 0 7px; animation: pulse .7s infinite alternate; }
+.menu-arrow { font-size: 14px; color: var(--ink); }
 .menu-head > b { font-size: 15px; color: var(--ink); }
 .menu-price { font-size: 16px; color: var(--pink-dark); }
 .menu-tier { margin-left: auto; font-size: 11px; font-weight: 800; background: var(--ink); color: var(--gold); padding: 0 6px; border-radius: 4px; }

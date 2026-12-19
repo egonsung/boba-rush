@@ -1,28 +1,26 @@
 // ============================================================
 // scene.js — v0.4 畫面
-//   上：店面插圖 = 空房間 + 一件件家具圖層（js/shop_layers.js，tools/shop_layers.py 產生），三個工作是圖上的點：
-//       接單（收銀機）→ 製作（吧台）→ 出杯（櫃台交給客人）；外送（機車）是一次買斷的升級
-//   下：飲料菜單 2×3 升級卡（不生產，決定每杯售價）
-// 圖上的位置都用「圖片百分比」，所以換翻修等級的圖時，構圖要維持一樣（prompt 有寫）。
+//   一開始整個畫面是店：空房間 + 一件件家具圖層（js/shop_layers.js，tools/shop_layers.py 產生）
+//       三個工作是圖上的面板：接單（入口）→ 製作（吧台）→ 出杯（櫃台交給客人）；外送（機車）是一次買斷的升級
+//   往下滑（或點底部的「飲料菜單 ▼」）：飲料菜單 2×3 升級卡（不生產，決定每杯售價）
+// 圖上的位置都用「整張原圖的百分比」（1125×2000），螢幕矮的時候只是鏡頭裁掉屋頂 / 最底下。
 // 只負責「畫」，遊戲規則在 logic.js。
 // ============================================================
 import { CONFIG } from './config.js';
 import * as L from './logic.js';
 import { PLACEHOLDER, sprite } from './icons.js';
-import { SHOP_CROP, SHOP_LAYERS } from './shop_layers.js';
+import { SHOP_FULL, SHOP_CROP, SHOP_LAYERS } from './shop_layers.js';
 
-// 店面插圖：顯示範圍的比例（寬/高），位置都相對這個範圍（%）
-const SHOP_ASPECT = SHOP_CROP.w / SHOP_CROP.h;
-// 圖上的點（%）：chip = 工作面板左上角；feet = 角色腳的位置（x 中心、y 底部）
+// 圖上的點（整張原圖的 %）：chip = 工作面板左上角；角色 = 腳的位置（x 中心、y 底部）、h = 身高
 const SPOTS = {
-  order: { chip: { left: 1, top: 27 } },        // 左上：入口旁（客人從這裡點單）
-  serve: { chip: { right: 1, top: 45 } },       // 右側：右邊收銀機 / 高腳椅
-  prep: { chip: { left: 34, bottom: 1 } },      // 下方中間：吧台冰箱門
-  delivery: { chip: { left: 60, top: 13 } },    // 機車上方（買了外送，機車才會出現）
-  cashier: { x: 37, y: 68, h: 17 },             // 左收銀機前（腳要在櫃台圖層底部之下，才會畫在櫃台前面）
-  barista: { x: 24, y: 84, h: 20 },             // 吧台左端、果汁機旁
-  queue: [{ x: 57, y: 39 }, { x: 47, y: 41 }, { x: 37, y: 44 }],   // 最後一個 = 排最前面
-  custH: 16,
+  order: { chip: { left: 1, top: 25.7 } },      // 左上：入口旁（客人從這裡點單）
+  serve: { chip: { right: 1, top: 35.1 } },     // 右側：右邊收銀機 / 高腳椅
+  prep: { chip: { left: 34, top: 54.6 } },      // 吧台冰箱門（備料台上方）
+  delivery: { chip: { left: 60, top: 18.3 } },  // 機車上方（買了外送，機車才會出現）
+  cashier: { x: 37, y: 47.2, h: 8.9 },          // 左收銀機前（腳要在櫃台圖層底部之下，才會畫在櫃台前面）
+  barista: { x: 24, y: 55.6, h: 10.5 },         // 吧台左端、果汁機旁
+  queue: [{ x: 57, y: 32 }, { x: 47, y: 33 }, { x: 37, y: 34.6 }],   // 最後一個 = 排最前面
+  custH: 8.4,
 };
 
 // 角色名單（美術 prompt 用同一份名單，見 docs/art-prompts.md）
@@ -55,10 +53,10 @@ export const fmtShort = (n) => (n >= 1000 && n < 10000 ? (Math.floor(n / 100) / 
 export const fmtCups = (n) => (n < 100 ? (Math.round(n * 10) / 10).toString() : fmt(n));
 
 // ---------- 圖層 ----------
-// 原圖像素 → 顯示範圍的 %；z-index = 物件底部的 y（越下面越前面），角色用腳的位置，所以會自然前後遮擋
-const pctX = (x) => ((x - SHOP_CROP.x) / SHOP_CROP.w) * 100;
-const pctY = (y) => ((y - SHOP_CROP.y) / SHOP_CROP.h) * 100;
-const zOfFeet = (yPct) => Math.round(SHOP_CROP.y + (yPct / 100) * SHOP_CROP.h);
+// 原圖像素 → 整張圖的 %；z-index = 物件底部的 y（越下面越前面），角色用腳的位置，所以會自然前後遮擋
+const pctX = (x) => (x / SHOP_FULL.w) * 100;
+const pctY = (y) => (y / SHOP_FULL.h) * 100;
+const zOfFeet = (yPct) => Math.round((yPct / 100) * SHOP_FULL.h);
 
 // 翻修：shop_<名稱>_t<等級>.webp 存在就用，沒有就往下一級找，最後用基本圖
 const exists = new Map();
@@ -79,15 +77,26 @@ export function applyTierArt(S) {
   for (const [img, file] of els.layers) tierSrc(file, S.tier).then((src) => { if (img.getAttribute('src') !== src) img.src = src; });
 }
 
-// 插圖維持比例：寬度優先，太高就用高度上限（小螢幕兩側留白）
+// 鏡頭：店面用滿寬度；畫面高度 = 一個螢幕（扣掉底部「飲料菜單」那一條）。
+// 放得下整張就整張；放不下先裁屋頂（最多裁到屋簷下），再裁最底下的備料架。
 export function layoutShop() {
   const sc = document.getElementById('scene'), shop = els.shop;
   if (!sc || !shop) return;
-  const maxH = sc.clientHeight * 0.58;
-  let w = sc.clientWidth, h = w / SHOP_ASPECT;
-  if (h > maxH) { h = maxH; w = h * SHOP_ASPECT; }
-  shop.style.width = w + 'px'; shop.style.height = h + 'px';
-  shop.style.setProperty('--shop-w', w + 'px');
+  const w = sc.clientWidth, k = w / SHOP_FULL.w;
+  const peek = els.menuHead ? els.menuHead.offsetHeight : 36;
+  const viewH = Math.max(200, sc.clientHeight - peek);
+  const roomH = Math.min(SHOP_FULL.h, viewH / k);          // 看得到的原圖高度（像素）
+  const y0 = Math.min(SHOP_CROP.y, SHOP_FULL.h - roomH);    // 從哪裡開始看
+  shop.style.height = roomH * k + 'px';
+  els.stage.style.height = SHOP_FULL.h * k + 'px';
+  els.stage.style.top = -y0 * k + 'px';
+  els.menu.style.minHeight = Math.max(320, sc.clientHeight * 0.56) + 'px';
+}
+// 店面 ↔ 飲料菜單（點底部那一條切換）
+export const menuShown = () => { const sc = document.getElementById('scene'); return sc.scrollTop > (sc.scrollHeight - sc.clientHeight) / 2; };
+export function showMenu(on) {
+  const sc = document.getElementById('scene');
+  sc.scrollTo({ top: on ? sc.scrollHeight : 0, behavior: 'smooth' });
 }
 
 const gaugeHTML = (zone) => `<div class="gauge"><div class="zone" style="left:${(0.5 - zone / 2) * 100}%;width:${zone * 100}%"></div>
@@ -124,15 +133,16 @@ export function buildScene(S, handlers) {
   wrap.className = 'shop-wrap';
   const shop = document.createElement('div');
   shop.className = 'shop';
+  const stage = document.createElement('div');   // 整張原圖大小的舞台，鏡頭（.shop）只露出一部分
+  stage.className = 'stage';
   const fig = (cls, file, ph, x, y, h) => `<div class="fig ${cls}" style="left:${x}%;bottom:${100 - y}%;height:${h}%;z-index:${zOfFeet(y)}">${sprite(file, ph)}</div>`;
   const layer = (L) => `<img class="layer layer-${L.id}" alt="" draggable="false" src="assets/${L.file}" style="left:${pctX(L.x)}%;top:${pctY(L.y)}%;width:${L.w / SHOP_CROP.w * 100}%;height:${L.h / SHOP_CROP.h * 100}%;z-index:${L.y + L.h}">`;
-  shop.innerHTML = `
+  stage.innerHTML = `
     <img class="layer layer-room" alt="" draggable="false" src="assets/shop_room.jpg" style="left:0;top:0;width:100%;height:100%;z-index:0">
     ${SHOP_LAYERS.map(layer).join('')}
     ${SPOTS.queue.map((p, k) => `<div class="fig cust c${k}" style="left:${p.x}%;bottom:${100 - p.y}%;height:${SPOTS.custH}%;z-index:${zOfFeet(p.y)}"></div>`).join('')}
     ${fig('cashier worker-order', CAST.cashier.file, CAST.cashier.ph(), SPOTS.cashier.x, SPOTS.cashier.y, SPOTS.cashier.h)}
     ${fig('barista worker-prep', CAST.barista.file, CAST.barista.ph(), SPOTS.barista.x, SPOTS.barista.y, SPOTS.barista.h)}
-    <button class="reno"></button>
     <div class="deliv" style="${pos(SPOTS.delivery.chip)}">
       <button class="deliv-buy"></button>
       <div class="deliv-on hidden"><b>外送</b><span class="deliv-x">×${CONFIG.delivery.priceMult}</span><div class="deliv-bar"><i></i></div></div>
@@ -145,20 +155,23 @@ export function buildScene(S, handlers) {
       <div class="c-head"><span class="b-name">${CONFIG.tasks[id].name}</span><span class="lv"></span><span class="tag-bn hidden">瓶頸</span></div>
       ${gaugeHTML(zone)}
       <div class="c-foot"><span class="b-sub"></span><span class="queue-n hidden"></span><button class="up" aria-label="升級"></button></div>${mgr}`;
-    shop.appendChild(chip);
+    stage.appendChild(chip);
     const e = {
       band: chip, lv: q(chip, '.lv'), sub: q(chip, '.b-sub'), bn: q(chip, '.tag-bn'),
       gauge: q(chip, '.gauge'), zone: q(chip, '.zone'), needle: q(chip, '.needle'), prog: q(chip, '.prog'),
       msg: q(chip, '.gauge-msg'), mgrTimer: q(chip, '.mgr-timer'), up: q(chip, '.up'), mgrBadge: q(chip, '.mgr-badge'),
-      queueN: q(chip, '.queue-n'), worker: q(shop, '.worker-' + id),
+      queueN: q(chip, '.queue-n'), worker: q(stage, '.worker-' + id),
     };
     els[id] = e;
     bindTap(chip, S, S[id], handlers);
     e.up.addEventListener('click', () => handlers.openSheet(id));
   }
+  shop.appendChild(stage);
+  shop.insertAdjacentHTML('beforeend', '<button class="reno"></button>');   // 翻修鈕跟著鏡頭，不跟著圖
   wrap.appendChild(shop);
   sceneEl.appendChild(wrap);
   els.shop = shop;
+  els.stage = stage;
   els.layers = [[q(shop, '.layer-room'), 'shop_room.jpg'], ...SHOP_LAYERS.map((L) => [q(shop, '.layer-' + L.id), L.file])];
   els.scooter = q(shop, '.layer-scooter');
   shop.style.setProperty('--deliv-dur', CONFIG.delivery.duration + 's');
@@ -172,8 +185,14 @@ export function buildScene(S, handlers) {
   // ===== 下：飲料菜單 =====
   const menu = document.createElement('div');
   menu.className = 'menu';
-  menu.innerHTML = '<div class="menu-head"><b>飲料菜單</b><span>每杯 <b class="menu-price"></b> 元</span><span class="menu-tier"></span></div><div class="menu-grid"></div>';
+  menu.innerHTML = `<button class="menu-head"><b>飲料菜單</b><span>每杯 <b class="menu-price"></b> 元</span>
+    <span class="menu-badge hidden"></span><span class="menu-tier"></span><span class="menu-arrow">▼</span></button><div class="menu-grid"></div>`;
   sceneEl.appendChild(menu);
+  els.menu = menu;
+  els.menuHead = q(menu, '.menu-head');
+  els.menuBadge = q(menu, '.menu-badge');
+  els.menuArrow = q(menu, '.menu-arrow');
+  els.menuHead.addEventListener('click', () => showMenu(!menuShown()));
   els.menuPrice = q(menu, '.menu-price');
   els.menuTier = q(menu, '.menu-tier');
   const grid = q(menu, '.menu-grid');
@@ -203,6 +222,7 @@ export function buildScene(S, handlers) {
   custShift = 0;
   drawCustomers();
   applyTierArt(S);
+  sceneEl.scrollTop = 0;
   layoutShop();
 }
 window.addEventListener('resize', layoutShop);
@@ -292,6 +312,12 @@ export function renderScene(S) {
   setText(els.menuPrice, 'mp', fmt(L.menuPrice(S) * L.sellMult(S)));
   setText(els.menuTier, 'mt', L.tierCfg(S).name + (L.sellMult(S) > 1 ? ` ×${L.sellMult(S)}` : ''));
   const slots = L.slots(S), next = L.nextUnlock(S), best = S.started ? L.bestDrink(S) : null;
+  // 菜單在畫面外時，底部那一條提醒「有東西可以買」
+  const canBuy = S.drinks.filter((d) => (d.unlocked ? S.cash >= L.upgradeCost(S, d) : d === next && d.idx < slots && S.cash >= L.stationCfg(S, d).unlockCost)).length;
+  const shown = menuShown();
+  els.menuBadge.classList.toggle('hidden', !canBuy || shown);
+  setText(els.menuBadge, 'mb', `⬆ ${canBuy}`);
+  setText(els.menuArrow, 'ma', shown ? '▲' : '▼');
   for (const d of S.drinks) {
     const e = els[d.id], c = L.stationCfg(S, d);
     e.band.classList.toggle('locked', !d.unlocked);

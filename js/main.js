@@ -345,16 +345,23 @@ function updateTutorial(dt) {
   if (!step.when()) { box.classList.add('hidden'); return; }
   tut.shownFor += dt;
   if (step.timeout && tut.shownFor > step.timeout) { tut.i++; tut.shownFor = 0; return; }
-  const target = step.el();
+  let target = step.el();
   if (!target || target.offsetParent === null) { box.classList.add('hidden'); return; }
   if (sheetId && !$('sheet').contains(target)) { box.classList.add('hidden'); return; }   // 面板蓋住目標時先不顯示
-  const r = target.getBoundingClientRect(), a = $('app').getBoundingClientRect();
+  let r = target.getBoundingClientRect(), text = step.text();
+  const view = $('scene').getBoundingClientRect();
+  if (!$('sheet').contains(target) && (r.top < view.top || r.bottom > view.bottom)) {
+    // 目標在畫面外（菜單在下面、或已經滑到菜單）→ 指向底部那一條
+    const below = r.bottom > view.bottom;
+    target = els.menuHead; r = target.getBoundingClientRect();
+    text = below ? '點這裡（或往下滑）<br>看<b>飲料菜單</b> ▼' : '點這裡（或往上滑）<br>回到店面 ▲';
+  }
+  const a = $('app').getBoundingClientRect();
   const cx = r.left - a.left + r.width / 2, cy = r.top - a.top + r.height / 2;
   const hand = box.querySelector('.tut-hand'), bub = $('tut-text');
   hand.style.left = cx + 'px'; hand.style.top = cy + 'px';
   const above = cy > a.height * 0.5;
   box.classList.toggle('above', above);
-  const text = step.text();
   if (bub.dataset.t !== text) { bub.innerHTML = text; bub.dataset.t = text; }
   const bw = bub.offsetWidth || 220, bh = bub.offsetHeight || 40;
   const left = Math.max(8, Math.min(a.width - bw - 8, cx - bw / 2));
