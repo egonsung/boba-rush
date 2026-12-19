@@ -113,7 +113,6 @@ b { font-variant-numeric: tabular-nums; }
 .scene.night { filter: brightness(.55) saturate(.8) hue-rotate(-10deg); }
 .shake { animation: shake .25s; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-.picked { outline: 4px solid var(--gold); outline-offset: -2px; }
 
 /* 共用小元件 */
 .lv { font-size: 11px; background: var(--tea); color: #fff; padding: 0 5px; border-radius: 99px; }
@@ -136,7 +135,13 @@ b { font-variant-numeric: tabular-nums; }
 .up:active { transform: translateY(2px); box-shadow: 0 0 0 var(--ink); }
 .up.no { background: var(--grey); color: #fff9; }
 .up.ms:not(.no) { background: var(--gold); color: var(--ink); }
-.up.hire-ready::after { content: "長"; position: absolute; top: -7px; right: -7px; width: 16px; height: 16px; border-radius: 50%; background: var(--pink); color: #fff; font-size: 10px; line-height: 16px; border: 2px solid var(--ink); }
+/* 請店長：掛在工作面板下緣，請了就消失 */
+.chip .hire { position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); z-index: 2; white-space: nowrap;
+  padding: 2px 9px 3px; border-radius: 99px; border: 2px solid var(--ink); background: var(--tea); color: #fff; font-weight: 900; font-size: 11px; box-shadow: 0 2px 0 var(--ink); }
+.chip .hire b { color: var(--gold); }
+.chip .hire.no { background: var(--grey); color: #fff9; } .chip .hire.no b { color: #fff9; }
+.chip .hire:active { transform: translate(-50%, 2px); box-shadow: none; }
+.up { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* ===== 上：店面插圖（scene.js 依比例算寬高） ===== */
 .shop-wrap { flex: none; scroll-snap-align: start; background: #E9D6BE; }
@@ -149,6 +154,9 @@ b { font-variant-numeric: tabular-nums; }
 @keyframes drive { 0% { transform: none; } 30%, 70% { transform: translateX(70%); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .fig { position: absolute; aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; }
 .fig.staff .spr img { object-position: 50% 100%; }   /* 動作圖：腳貼齊底部 */
+.fig.no-art { display: none; }                         /* 還沒有圖的店員 */
+.fig.staff.arrive { animation: arrive .5s ease-out; transform-origin: 50% 100%; }   /* 請了店長：店員跳出來 */
+@keyframes arrive { 0% { transform: translateX(-50%) scale(.3); opacity: 0; } 60% { transform: translateX(-50%) scale(1.12); opacity: 1; } 100% { transform: translateX(-50%); } }
 .fig.working .spr { animation: work .28s infinite alternate; transform-origin: 50% 100%; }
 @keyframes work { to { transform: translateY(-3px) rotate(-6deg); } }
 .cust .spr img { object-position: 50% 100%; }
@@ -203,10 +211,13 @@ b { font-variant-numeric: tabular-nums; }
 .menu-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 6px; }
 .card { position: relative; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
   background: #FFF8EEd9; border: 2px solid var(--ink); border-radius: 12px 14px 11px 15px; }
-.card .c-head { display: flex; align-items: center; gap: 4px; padding: 3px 5px 0; font-weight: 900; font-size: 13px; white-space: nowrap; }
+.card .c-head { display: flex; align-items: center; gap: 4px; padding: 3px 5px 0; font-weight: 900; font-size: 13px; white-space: nowrap; letter-spacing: -.02em; }
+.card .c-head .b-name { overflow: hidden; text-overflow: ellipsis; }
+/* 等級和「划算」貼在飲料圖的左上 / 右上角：名字最長 6 個字也放得下 */
+.card .c-art .lv { position: absolute; top: 2px; left: 5px; z-index: 1; }
+.card .tag-best { position: absolute; top: 2px; right: 5px; z-index: 1; margin: 0; }
 .c-art { position: relative; flex: 1; min-height: 0; }
-.prop { position: absolute; left: 6%; bottom: 2px; width: 46%; height: 80%; }
-.card .worker { position: absolute; right: 4%; bottom: 2px; width: 46%; height: 88%; pointer-events: none; }
+.drink-art { position: absolute; left: 0; right: 0; bottom: 2px; height: 92%; }   /* 菜單卡：只畫飲料 */
 .card .c-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 2px; padding: 0 4px 4px 6px; }
 .card .b-sub { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .card .up { width: 44px; }
@@ -221,27 +232,7 @@ b { font-variant-numeric: tabular-nums; }
 .c-lock .btn.no { background: var(--grey); }
 
 /* ---------- 升級面板 ---------- */
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--cream); border-top: 3px solid var(--ink);
   border-radius: 22px 22px 0 0; padding: 8px 12px calc(10px + var(--safe-bot)); box-shadow: 0 -6px 16px #0003; animation: sheetUp .2s; }
-.sheet.at-top { bottom: auto; border-top: 0; border-bottom: 3px solid var(--ink); border-radius: 0 0 22px 22px; padding: 8px 12px 10px; box-shadow: 0 6px 16px #0003; animation: sheetDown .2s; }
-@keyframes sheetUp { from { transform: translateY(100%); } }
-@keyframes sheetDown { from { transform: translateY(-100%); } }
-.sh-head { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 17px; }
-.sh-amt { font-size: 12px; color: var(--tea-dark); font-weight: 700; margin-left: auto; }
-.sh-close { width: 30px; height: 30px; border-radius: 50%; background: #0001; font-weight: 900; flex: none; }
-.sh-ms { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: 12px; color: var(--tea-dark); font-weight: 700; }
-.sh-ms-bar { flex: 1; height: 8px; border-radius: 99px; background: #E8D6BF; overflow: hidden; }
-.sh-ms-bar i { display: block; height: 100%; width: 0; background: var(--gold); }
-.sh-btns { display: flex; gap: 6px; }
-.sh-btn { flex: 1; border: 2px solid var(--ink); border-radius: 14px 16px 13px 17px; padding: 5px 4px; font-weight: 900; font-size: 13px; line-height: 1.15; color: #fff; box-shadow: 0 3px 0 var(--ink); }
-.sh-btn b { display: block; font-size: 16px; }
-.sh-btn small { display: block; font-size: 10px; font-weight: 700; opacity: .9; }
-.sh-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-.sh-btn.up1 { background: var(--matcha); } .sh-btn.up10 { background: var(--matcha-dark); }
-.sh-btn.hire { flex: .8; background: var(--tea); }
-.sh-btn.mgr-on { flex: .8; background: var(--gold); color: var(--ink); display: flex; align-items: center; justify-content: center; font-size: 12px; }
-.sh-note { margin: 6px 0 0; font-size: 11px; color: var(--tea-dark); text-align: center; }
-.sh-btn.no { background: var(--grey); color: #fff9; }
 
 /* 翻修 */
 .reno-art { height: 110px; border-radius: 14px; border: 2px solid var(--ink); }
@@ -254,6 +245,7 @@ b { font-variant-numeric: tabular-nums; }
 .float.good { color: var(--tea-dark); font-size: 14px; }
 .float.cash { color: var(--pink-dark); font-size: 17px; }
 .float.big { font-size: 18px; color: var(--gold); text-shadow: 0 2px 0 var(--ink); }
+.float.lvup { color: var(--matcha-dark); font-size: 12px; }
 @keyframes floatUp { from { transform: translate(-50%, 0) scale(.8); opacity: 1; } 20% { transform: translate(-50%, -10px) scale(1.15); } to { transform: translate(-50%, -44px) scale(1); opacity: 0; } }
 
 /* ---------- 獎勵影片按鈕（與加倍橫幅共用位置）---------- */
@@ -329,7 +321,7 @@ b { font-variant-numeric: tabular-nums; }
 /* 小螢幕（iPhone SE）壓縮 */
 @media (max-height: 700px) {
   .gauge { height: 13px; }
-  .chip .c-head, .card .c-head { font-size: 12px; }
+  .chip .c-head { font-size: 12px; } .card .c-head { font-size: 12px; }
   .up { width: 42px; } .card .up { width: 40px; } .up small { font-size: 9px; }
   .timer { font-size: 22px; } .cash { font-size: 20px; }
   .hud { padding-bottom: 4px; } .goal { padding-bottom: 10px; }

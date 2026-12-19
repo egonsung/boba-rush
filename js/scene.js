@@ -3,6 +3,7 @@
 //   一開始整個畫面是店：空房間 + 一件件家具圖層（js/shop_layers.js，tools/shop_layers.py 產生）
 //       三個工作是圖上的面板：接單（入口）→ 製作（吧台）→ 出杯（櫃台交給客人）；外送（機車）是一次買斷的升級
 //   往下滑（或點底部的「飲料菜單 ▼」）：飲料菜單 2×3 升級卡（不生產，決定每杯售價）
+//   升級直接在面板 / 卡片上：點 ⬆ 升 1 級，按住連續升級；工作面板下面掛著「請店長」，請了店員才會出現在店裡
 // 圖上的位置都用「整張原圖的百分比」（1125×2000），螢幕矮的時候只是鏡頭裁掉屋頂 / 最底下。
 // 只負責「畫」，遊戲規則在 logic.js。
 // ============================================================
@@ -19,24 +20,20 @@ const SPOTS = {
   delivery: { chip: { left: 60, top: 18.3 } },  // 機車上方（買了外送，機車才會出現）
   cashier: { x: 37, y: 47.6, h: 12.5 },         // 左收銀機前（腳要在櫃台圖層底部之下，才會畫在櫃台前面）
   barista: { x: 22, y: 56.2, h: 12.5 },         // 吧台左端、果汁機旁
+  server: { x: 64, y: 47.6, h: 12.5 },          // 右收銀機前（第三位店員：出杯；位置等圖來了再對）
   queue: [{ x: 57, y: 32 }, { x: 49, y: 33 }, { x: 41, y: 34.6 }],   // 最後一個 = 排最前面
   custH: 11,   // 1700px 高的客人；矮的客人（柴犬、小孩、阿嬤）按比例變矮
 };
 
 // 角色名單（美術 prompt 用同一份名單，見 docs/art-prompts.md）
+// 店員有動作圖（tools/staff_frames.py 產生）：char_<角色>_<姿勢>.webp，aspect = 寬 / 高
+// 每位店員 = 一個工作的店長：請了才出現在店裡（task）。optional = 還沒有圖：缺圖時整個不顯示（不用佔位圖）
 export const CAST = {
-  // 店裡的兩位員工有動作圖（tools/staff_frames.py 產生）：char_<角色>_<姿勢>.webp，aspect = 寬 / 高
-  cashier: { poses: ['idle', 'order', 'serve'], aspect: 285 / 600, ph: () => PLACEHOLDER.person('#E2647C', '#5A3A22', true) },
-  barista: { poses: ['idle', 'ready', 'shake1', 'shake2'], aspect: 335 / 600, ph: () => PLACEHOLDER.person('#6DBB4F', '#2B1D14') },
-  drinks: [
-    { file: 'char_st1.png', ph: () => PLACEHOLDER.bear('#F6E7D2') },
-    { file: 'char_st2.png', ph: () => PLACEHOLDER.person('#C98A55', '#DDD', false, true) },
-    { file: 'char_st3.png', ph: () => PLACEHOLDER.cat() },
-    { file: 'char_st4.png', ph: () => PLACEHOLDER.pangolin() },
-    { file: 'char_st5.png', ph: () => PLACEHOLDER.bird() },
-    { file: 'char_st6.png', ph: () => PLACEHOLDER.monkey() },
-  ],
+  cashier: { task: 'order', poses: ['idle', 'order'], aspect: 285 / 600, ph: () => PLACEHOLDER.person('#E2647C', '#5A3A22', true) },
+  barista: { task: 'prep', poses: ['idle', 'ready', 'shake1', 'shake2'], aspect: 335 / 600, ph: () => PLACEHOLDER.person('#6DBB4F', '#2B1D14') },
+  server: { task: 'serve', poses: ['idle', 'serve'], aspect: 300 / 600, optional: true },
 };
+const STAFF = ['cashier', 'barista', 'server'];
 // 客人 10 位 × 2 個姿勢（tools/staff_frames.py 產生）：char_cust<n>_wait.webp（排隊）/ _drink.webp（拿到飲料離開）
 //   aspect = 寬 / 高；hp = 原圖身高（px），用來保留高矮比例：1700px 的人 = SPOTS.custH
 CAST.customers = [
@@ -145,6 +142,20 @@ function bindTap(root, S, st, handlers) {
   root.addEventListener('pointercancel', () => (down = null));
 }
 
+// ⬆ 按鈕：點一下升 1 級；按住 0.45 秒後每 0.11 秒再升 1 級（等級很多時不用一直點）
+// 用 click 觸發第一次：在菜單上滑動時瀏覽器會取消 click，不會誤買
+function bindUp(btn, buy) {
+  let hold = null, repeated = false;
+  const stop = () => { clearTimeout(hold); clearInterval(hold); hold = null; };
+  btn.addEventListener('pointerdown', () => {
+    repeated = false; stop();
+    hold = setTimeout(() => { repeated = true; buy(); hold = setInterval(buy, 110); }, 450);
+  });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, stop);
+  btn.addEventListener('click', () => { if (!repeated) buy(); repeated = false; });
+  btn.addEventListener('contextmenu', (ev) => ev.preventDefault());   // 手機長按不要跳出選單
+}
+
 // ---------- 建立場景 ----------
 export function buildScene(S, handlers) {
   const sceneEl = document.getElementById('scene');
@@ -163,16 +174,18 @@ export function buildScene(S, handlers) {
   const fig = (cls, file, ph, x, y, h) => `<div class="fig ${cls}" style="left:${x}%;bottom:${100 - y}%;height:${h}%;z-index:${zOfFeet(y)}">${sprite(file, ph)}</div>`;
   // 員工：一張 <img>，每幀依遊戲狀態換姿勢（缺圖時用佔位圖）
   const staff = (who) => {
-    const c = CAST[who], p = SPOTS[who];
-    return `<div class="fig staff ${who} worker-${who === 'cashier' ? 'order' : 'prep'}" style="left:${p.x}%;bottom:${100 - p.y}%;height:${p.h}%;aspect-ratio:${c.aspect};z-index:${zOfFeet(p.y)}">${sprite(`char_${who}_${c.poses[0]}.webp`, c.ph())}</div>`;
+    const c = CAST[who], p = SPOTS[who], file = `char_${who}_${c.poses[0]}.webp`;
+    const img = c.optional   // 還沒有圖的店員：缺圖就整個藏起來
+      ? `<span class="spr"><img src="assets/${file}" alt="" draggable="false" onerror="this.closest('.fig').classList.add('no-art')" /></span>`
+      : sprite(file, c.ph());
+    return `<div class="fig staff ${who} worker-${c.task} hidden" style="left:${p.x}%;bottom:${100 - p.y}%;height:${p.h}%;aspect-ratio:${c.aspect};z-index:${zOfFeet(p.y)}">${img}</div>`;
   };
   const layer = (L) => `<img class="layer layer-${L.id}" alt="" draggable="false" src="assets/${L.file}" style="left:${pctX(L.x)}%;top:${pctY(L.y)}%;width:${pctX(L.w)}%;height:${pctY(L.h)}%;z-index:${L.y + L.h}">`;
   stage.innerHTML = `
     <img class="layer layer-room" alt="" draggable="false" src="assets/shop_room.jpg" style="left:0;top:0;width:100%;height:100%;z-index:0">
     ${SHOP_LAYERS.map(layer).join('')}
     ${SPOTS.queue.map((p, k) => `<div class="fig cust c${k}" style="left:${p.x}%;bottom:${100 - p.y}%;z-index:${zOfFeet(p.y)}"></div>`).join('')}
-    ${staff('cashier')}
-    ${staff('barista')}
+    ${STAFF.map(staff).join('')}
     <div class="deliv" style="${pos(SPOTS.delivery.chip)}">
       <button class="deliv-buy"></button>
       <div class="deliv-on hidden"><b>外送</b><span class="deliv-x">×${CONFIG.delivery.priceMult}</span><div class="deliv-bar"><i></i></div></div>
@@ -184,17 +197,19 @@ export function buildScene(S, handlers) {
     chip.innerHTML = `
       <div class="c-head"><span class="b-name">${CONFIG.tasks[id].name}</span><span class="lv"></span><span class="tag-bn hidden">瓶頸</span></div>
       ${gaugeHTML(zone)}
-      <div class="c-foot"><span class="b-sub"></span><span class="queue-n hidden"></span><button class="up" aria-label="升級"></button></div>${mgr}`;
+      <div class="c-foot"><span class="b-sub"></span><span class="queue-n hidden"></span><button class="up" aria-label="升級"></button></div>${mgr}
+      <button class="hire hidden"></button>`;
     stage.appendChild(chip);
     const e = {
       band: chip, lv: q(chip, '.lv'), sub: q(chip, '.b-sub'), bn: q(chip, '.tag-bn'),
       gauge: q(chip, '.gauge'), zone: q(chip, '.zone'), needle: q(chip, '.needle'), prog: q(chip, '.prog'),
       msg: q(chip, '.gauge-msg'), mgrTimer: q(chip, '.mgr-timer'), up: q(chip, '.up'), mgrBadge: q(chip, '.mgr-badge'),
-      queueN: q(chip, '.queue-n'), worker: q(stage, '.worker-' + id),
+      queueN: q(chip, '.queue-n'), worker: q(stage, '.worker-' + id), hire: q(chip, '.hire'),
     };
     els[id] = e;
     bindTap(chip, S, S[id], handlers);
-    e.up.addEventListener('click', () => handlers.openSheet(id));
+    bindUp(e.up, () => handlers.upgrade(id));
+    e.hire.addEventListener('click', () => handlers.hire(id));
   }
   shop.appendChild(stage);
   shop.insertAdjacentHTML('beforeend', '<button class="reno"></button>');   // 翻修鈕跟著鏡頭，不跟著圖
@@ -202,7 +217,7 @@ export function buildScene(S, handlers) {
   sceneEl.appendChild(wrap);
   els.shop = shop;
   els.stage = stage;
-  for (const who of ['cashier', 'barista']) {
+  for (const who of STAFF) {
     els[who] = q(stage, '.staff.' + who);
     CAST[who].poses.forEach((pose) => { new Image().src = `assets/char_${who}_${pose}.webp`; });   // 先載入，換姿勢不會閃
   }
@@ -235,11 +250,8 @@ export function buildScene(S, handlers) {
     const card = document.createElement('div');
     card.className = 'card';
     card.innerHTML = `
-      <div class="c-head"><span class="b-name">${c.name}</span><span class="lv"></span><span class="tag-best hidden">划算</span></div>
-      <div class="c-art">
-        <div class="prop">${sprite(`prop_st${d.idx + 1}.png`, PLACEHOLDER.station[d.idx])}</div>
-        <div class="worker">${sprite(CAST.drinks[d.idx].file, CAST.drinks[d.idx].ph())}</div>
-      </div>
+      <div class="c-head"><span class="b-name">${c.name}</span></div>
+      <div class="c-art"><span class="lv"></span><span class="tag-best hidden">划算</span><div class="drink-art">${sprite(`drink_${d.idx + 1}.webp`, PLACEHOLDER.drink[d.idx])}</div></div>
       <div class="c-foot"><span class="b-sub"></span><button class="up" aria-label="升級"></button></div>
       <div class="c-lock"><div class="lock-name">${c.name}</div><div class="lock-why"></div><button class="btn unlock-btn"></button></div>`;
     grid.appendChild(card);
@@ -248,8 +260,7 @@ export function buildScene(S, handlers) {
       lock: q(card, '.c-lock'), lockWhy: q(card, '.lock-why'), unlockBtn: q(card, '.unlock-btn'),
     };
     els[d.id] = e;
-    e.up.addEventListener('click', () => handlers.openSheet(d.id));
-    card.addEventListener('click', (ev) => { if (!ev.target.closest('button') && d.unlocked) handlers.openSheet(d.id); });
+    bindUp(e.up, () => handlers.upgrade(d.id));
     e.unlockBtn.addEventListener('click', () => handlers.unlock(d.id));
   });
 
@@ -274,7 +285,7 @@ function drawCustomers() {
   const len = els.custs.length;
   els.custs.forEach((el, k) => custHTML(el, custAt(custShift + (len - 1 - k)), 'wait'));
 }
-let handUntil = 0;   // 賣出一杯後，阿姨把飲料遞出去的時間
+let handUntil = 0;   // 賣出一杯後，出杯店員把飲料遞出去的時間
 let leaving = false;
 export function serveCustomer() {
   handUntil = performance.now() + 700;
@@ -287,6 +298,8 @@ export function serveCustomer() {
 }
 
 // ---------- 每幀更新 ----------
+// 下一級是里程碑 → 按鈕顯示「×1.5」（金色），不然顯示 ⬆
+const upLabel = (ms, st, cost) => `<i>${ms && ms.level === st.level + 1 ? '×' + ms.mult : '⬆'}</i><small>${fmtShort(cost)}</small>`;
 function renderTask(S, st, e, tp) {
   const c = L.stationCfg(S, st);
   setText(e.lv, st.id + 'lv', 'Lv' + st.level);
@@ -317,14 +330,20 @@ function renderTask(S, st, e, tp) {
 
   const cost = L.upgradeCost(S, st);
   const ms = L.nextMilestone(CONFIG, st.level);
-  setHTML(e.up, st.id + 'up', `<i>⬆</i><small>${fmtShort(cost)}</small>`);
+  setHTML(e.up, st.id + 'up', upLabel(ms, st, cost));
   e.up.classList.toggle('no', S.cash < cost);
   e.up.classList.toggle('ms', !!ms && ms.level === st.level + 1);
-  e.up.classList.toggle('hire-ready', !st.manager && S.cash >= c.managerCost);
   e.mgrBadge.classList.toggle('hidden', !st.manager);
+  e.hire.classList.toggle('hidden', st.manager);
+  if (!st.manager) {
+    setHTML(e.hire, st.id + 'hire', `請店長 <b>${fmtShort(c.managerCost)}</b>`);
+    e.hire.classList.toggle('no', S.cash < c.managerCost);
+  }
 }
 
-// 員工姿勢：阿姨 = 遞飲料（剛賣出）> 寫單（接單中）> 遞飲料（出杯中）> 待機；小葵 = 搖（製作中，兩張輪流）> 準備（有單可做）> 待機
+// 店員：請了那個工作的店長才出現（出現時跳一下）。
+// 姿勢：阿珠姨（接單）= 寫單（接單中）> 待機；小葵（製作）= 搖（製作中，兩張輪流）> 準備（有單可做）> 待機；
+//       出杯店員 = 遞飲料（剛賣出 / 出杯中）> 待機
 function setPose(who, pose) {
   const img = els[who]?.querySelector('img');
   if (!img) return;   // 缺圖 → 已換成佔位圖
@@ -332,9 +351,19 @@ function setPose(who, pose) {
   if (img.getAttribute('src') !== src) img.setAttribute('src', src);
 }
 function renderStaff(S) {
+  for (const who of STAFF) {
+    const el = els[who];
+    if (!el) continue;
+    const on = S[CAST[who].task].manager;
+    if (on === el.classList.contains('hidden')) {
+      el.classList.toggle('hidden', !on);
+      if (on && S.started) { el.classList.remove('arrive'); void el.offsetWidth; el.classList.add('arrive'); }
+    }
+  }
   const now = performance.now();
-  setPose('cashier', now < handUntil ? 'serve' : S.order.busy ? 'order' : S.serve.busy ? 'serve' : 'idle');
+  setPose('cashier', S.order.busy ? 'order' : 'idle');
   setPose('barista', S.prep.busy ? (Math.floor(now / 140) % 2 ? 'shake2' : 'shake1') : L.canStart(S, S.prep) ? 'ready' : 'idle');
+  setPose('server', now < handUntil || S.serve.busy ? 'serve' : 'idle');
 }
 
 export function renderScene(S) {
@@ -394,11 +423,12 @@ export function renderScene(S) {
       continue;
     }
     setText(e.lv, d.id + 'lv', 'Lv' + d.level);
-    setText(e.sub, d.id + 'sub', `+${fmtShort(L.amountPerCycle(S, d))}元`);
+    const add = fmtShort(L.amountPerCycle(S, d));
+    setText(e.sub, d.id + 'sub', `+${add}${add.length > 3 ? '' : '元'}`);   // 數字長的時候省略「元」，窄卡片放得下
     e.best.classList.toggle('hidden', d !== best);
     const cost = L.upgradeCost(S, d);
     const ms = L.nextMilestone(CONFIG, d.level);
-    setHTML(e.up, d.id + 'up', `<i>⬆</i><small>${fmtShort(cost)}</small>`);
+    setHTML(e.up, d.id + 'up', upLabel(ms, d, cost));
     e.up.classList.toggle('no', S.cash < cost);
     e.up.classList.toggle('ms', !!ms && ms.level === d.level + 1);
   }

@@ -56,35 +56,27 @@ const CUST = [
   () => bear('#FFC83D'), () => person('#6DBB4F', '#C9C9C9'), () => cat(),
 ];
 
-// 備料站道具（紅茶桶、珍珠鍋、鮮奶櫃、黑糖鍋、芋圓蒸籠、烏龍茶壺）
-const urn = (fill, label) => svg(`<rect x="14" y="14" width="36" height="42" rx="6" fill="${fill}" stroke="${INK}" stroke-width="2.5"/>
-  <rect x="12" y="10" width="40" height="8" rx="3" fill="#C9C9C9" stroke="${INK}" stroke-width="2"/>
-  <rect x="44" y="40" width="10" height="5" rx="2" fill="#C9C9C9" stroke="${INK}" stroke-width="1.5"/>
-  <text x="32" y="40" font-size="13" text-anchor="middle" font-weight="900" fill="${INK}">${label}</text>`);
-const pot = (fill, top) => svg(`<path d="M8 30h48l-5 24H13z" fill="${fill}" stroke="${INK}" stroke-width="2.5"/>
-  <ellipse cx="32" cy="30" rx="24" ry="6" fill="${top}" stroke="${INK}" stroke-width="2"/>
-  <circle cx="26" cy="29" r="3" fill="#2B1D14"/><circle cx="34" cy="31" r="3" fill="#2B1D14"/><circle cx="40" cy="28" r="3" fill="#2B1D14"/>
-  <path d="M26 20q2-6 0-10M36 20q2-6 0-10" stroke="#fff" stroke-width="2" fill="none"/>`);
-const STATION = [
-  urn('#C98A55', '紅茶'),
-  pot('#8A8A8A', '#E9C9A1'),
-  svg(`<rect x="12" y="6" width="40" height="52" rx="5" fill="#E5F0F4" stroke="${INK}" stroke-width="2.5"/>
-    <path d="M12 26h40" stroke="${INK}" stroke-width="2"/><rect x="18" y="30" width="10" height="20" rx="2" fill="#fff" stroke="${INK}"/>
-    <rect x="32" y="30" width="10" height="20" rx="2" fill="#fff" stroke="${INK}"/><rect x="44" y="12" width="3" height="10" fill="${INK}"/>`),
-  pot('#4A3A33', '#7A3E1E'),
-  svg(`<rect x="10" y="22" width="44" height="14" rx="4" fill="#E9C9A1" stroke="${INK}" stroke-width="2.5"/>
-    <rect x="10" y="36" width="44" height="14" rx="4" fill="#DDB98C" stroke="${INK}" stroke-width="2.5"/>
-    <path d="M14 18h36l-4-8H18z" fill="#E9C9A1" stroke="${INK}" stroke-width="2"/>
-    <circle cx="24" cy="30" r="3" fill="#B48FD9"/><circle cx="32" cy="29" r="3" fill="#F2B84B"/><circle cx="40" cy="30" r="3" fill="#B48FD9"/>`),
-  svg(`<ellipse cx="30" cy="40" rx="18" ry="15" fill="#7FA36A" stroke="${INK}" stroke-width="2.5"/>
-    <path d="M46 36q12-4 10 8" stroke="${INK}" stroke-width="3" fill="none"/><path d="M14 36q-8 0-6-10" stroke="${INK}" stroke-width="3" fill="none"/>
-    <rect x="24" y="20" width="12" height="6" rx="3" fill="#5E8350" stroke="${INK}" stroke-width="2"/>`),
+// 飲料杯（菜單卡用）：tea 飲料色、milk 上層奶色、bits 配料
+const cup = (tea, milk, bits = '') => svg(`<ellipse cx="32" cy="60" rx="14" ry="2.5" fill="#0002"/>
+  <path d="M15 18h34l-4 40H19z" fill="${tea}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+  ${milk ? `<path d="M15.6 22h32.8l-1 12H16.6z" fill="${milk}"/>` : ''}${bits}
+  <path d="M15 18h34l-4 40H19z" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M13 18q19-9 38 0z" fill="#FFF8EEcc" stroke="${INK}" stroke-width="2"/><rect x="34" y="2" width="4" height="18" rx="1.5" fill="#FF8FA3" stroke="${INK}" stroke-width="1.5" transform="rotate(12 36 11)"/>
+  <path d="M20 24l2 28" stroke="#fff8" stroke-width="2.5" stroke-linecap="round"/>`);
+const dots = (c, r = 3) => [[24, 52], [31, 53], [38, 52], [27, 47], [35, 47]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
+const DRINK = [
+  cup('#B5652E', ''),                                                               // 古早味紅茶：只有茶
+  cup('#D9AD7C', '#EAD3B4', dots('#2B1D14')),                                       // 珍珠奶茶
+  cup('#B5652E', '#FFF8EE'),                                                        // 紅茶拿鐵：上面一層鮮奶
+  cup('#F3E4CF', '', `<path d="M17 30q15 6 30 0M18 40q14 6 28 0" stroke="#7A3E1E" stroke-width="4" fill="none"/>${dots('#2B1D14')}`),   // 黑糖珍珠鮮奶
+  cup('#F3E4CF', '', `<path d="M18.6 44h26.8l-1.2 14H19.8z" fill="#B48FD9"/>${dots('#2B1D14', 2.2)}`),                                  // 芋泥波波鮮奶：底下一層芋泥
+  cup('#D9B455', '#FFFDF6', '<path d="M16 34q16 4 32 0" stroke="#F2E6C8" stroke-width="3" fill="none"/>'),                               // 凍頂烏龍奶蓋：上面一層奶蓋
 ];
 
 export const PLACEHOLDER = {
+  drink: DRINK,
   person, bear, cat, pangolin, bird, monkey,
   customer: (n) => CUST[(n - 1) % CUST.length](),
-  station: STATION,
   cupsPile: svg(`<rect x="4" y="50" width="56" height="8" rx="3" fill="#C98A55" stroke="${INK}" stroke-width="2.5"/>
     <path d="M12 24h14l-2 26H14z M36 24h14l-2 26H38z" fill="#E9C9A1" stroke="${INK}" stroke-width="2.5"/>
     <circle cx="19" cy="44" r="2.5" fill="#2B1D14"/><circle cx="43" cy="44" r="2.5" fill="#2B1D14"/><rect x="20" y="12" width="3" height="14" fill="#FF8FA3"/><rect x="44" y="12" width="3" height="14" fill="#FF8FA3"/>`),

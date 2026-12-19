@@ -70,13 +70,14 @@ export const CONFIG = {
   // ---- 飲料菜單（下方 2×3 格）：升級卡，不生產 ------------------
   // 每杯售價 = 所有已上架飲料的價格加總（菜單越豐富、客單價越高）
   // price: Lv1 對每杯售價的貢獻；growth: 每級多幾成（線性）；unlockCost: 上架價格（要有翻修給的空位）
+  // 飲料：由簡單到複雜、由便宜到貴（每一款賺前一款的 3 倍）
   drinks: [
-    { name: '紅茶',   price: 10,   growth: 0.12, cost: 30,      costGrowth: 1.45, unlockCost: 0 },
-    { name: '珍奶',   price: 30,   growth: 0.12, cost: 300,     costGrowth: 1.45, unlockCost: 600 },
-    { name: '鮮奶茶', price: 90,   growth: 0.12, cost: 3000,    costGrowth: 1.45, unlockCost: 30000 },
-    { name: '黑糖',   price: 270,  growth: 0.12, cost: 30000,   costGrowth: 1.45, unlockCost: 400000 },
-    { name: '芋圓',   price: 810,  growth: 0.12, cost: 300000,  costGrowth: 1.45, unlockCost: 5000000 },
-    { name: '烏龍',   price: 2430, growth: 0.12, cost: 3000000, costGrowth: 1.45, unlockCost: 60000000 },
+    { name: '古早味紅茶', price: 10,   growth: 0.12, cost: 30,      costGrowth: 1.45, unlockCost: 0 },
+    { name: '珍珠奶茶', price: 30,   growth: 0.12, cost: 300,     costGrowth: 1.45, unlockCost: 600 },
+    { name: '紅茶拿鐵', price: 90,   growth: 0.12, cost: 3000,    costGrowth: 1.45, unlockCost: 30000 },
+    { name: '黑糖珍珠鮮奶', price: 270,  growth: 0.12, cost: 30000,   costGrowth: 1.45, unlockCost: 400000 },
+    { name: '芋泥波波鮮奶', price: 810,  growth: 0.12, cost: 300000,  costGrowth: 1.45, unlockCost: 5000000 },
+    { name: '凍頂烏龍奶蓋', price: 2430, growth: 0.12, cost: 3000000, costGrowth: 1.45, unlockCost: 60000000 },
   ],
 
   // ---- 翻修 Renovation（中期目標：店面變大、售價變高、菜單多幾格）----

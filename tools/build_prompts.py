@@ -16,55 +16,34 @@ AVOID = ("Avoid: any text, letters, numbers, logos, brand names, watermarks or s
          "3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.")
 
 REF_STYLE = "Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions."
-REF_CAST = "Use the attached cast sheet (image 1) as the reference for this character: same face, outfit, colours and proportions."
+REF_POSE = "Use the attached character (image 1): keep exactly the same face, hair, outfit, colours, proportions and size. Change only the pose."
 REF_SHOP = "Use the attached shop image (image 1) as the base."
 SPRITE = ("Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; "
           "full body visible with a little empty margin on every side; centred in a square 1:1 frame.")
 
 # ---- 角色名單（跟遊戲 js/scene.js 的 CAST 一樣）----
 # file, 中文名, 職位, 描述, 動作與朝向
-STAFF = [
-    ("char_cashier.png", "阿珠姨", "店面・收銀 / owner",
-     "a cheerful Taiwanese auntie in her 50s, short permed hair, round glasses on a beaded chain, floral blouse under a pink apron",
-     "standing, front three-quarter view seen slightly from above (high camera, like the shop image), holding a bubble tea cup out with both hands, big warm smile"),
-    ("char_barista.png", "小葵", "吧台・搖飲料 / barista",
-     "a university-student part-timer, high ponytail, green visor cap, green apron over a white T-shirt, energetic",
-     "standing, front three-quarter view seen slightly from above (high camera, like the shop image), shaking a silver cocktail shaker above her shoulder with both hands, eyes squeezed happily"),
-    ("char_st1.png", "黑皮", "紅茶桶 / black tea",
-     "a chubby cute Formosan black bear with a cream V-shaped chest mark, cream apron, small towel around the neck",
-     "turned three-quarters to the LEFT, pouring tea from a ladle, focused and proud"),
-    ("char_st2.png", "阿德伯", "珍珠鍋 / tapioca pearls",
-     "a friendly Taiwanese uncle in his 60s, white towel over one shoulder, white tank top and dark apron, rolled sleeves, a small cartoon koi tattoo on the forearm",
-     "turned three-quarters to the LEFT, stirring with a big wooden paddle, relaxed grin"),
-    ("char_st3.png", "小石", "鮮奶櫃 / fresh milk",
-     "a Formosan leopard cat (石虎) standing upright, round ears with white spots behind them, two white stripes on the forehead, light-blue apron",
-     "turned three-quarters to the LEFT, carrying a glass milk bottle in both paws, curious expression"),
-    ("char_st4.png", "阿甲", "黑糖鍋 / brown sugar",
-     "a round chubby pangolin standing upright, warm brown overlapping scales, small chef's neckerchief and an apron",
-     "turned three-quarters to the LEFT, stirring a wok with a long spatula, cheeks a little rosy from the heat"),
-    ("char_st5.png", "藍藍", "芋圓蒸籠 / taro balls",
-     "a Taiwan blue magpie standing upright, deep blue body, black head, red beak and legs, long blue tail with white tips, tiny apron",
-     "turned three-quarters to the LEFT, lifting the lid of a bamboo steamer with one wing, steam puffing"),
-    ("char_st6.png", "猴老師", "高山烏龍壺 / oolong tea master",
-     "a calm elderly Formosan rock macaque tea master, grey-brown fur, pinkish face, beige linen tea-master jacket",
-     "turned three-quarters to the LEFT, pouring tea from a small clay teapot, eyes half-closed, serene"),
+STAFF = [   # file, name, job, who, status
+    ("char_cashier_*.webp", "阿珠姨", "接單 manager / owner",
+     "a cheerful Taiwanese auntie in her 50s, short permed hair, round glasses, floral blouse under a pink apron", "done (yours)"),
+    ("char_barista_*.webp", "小葵", "製作 manager / barista",
+     "a university-student part-timer, high ponytail, green visor cap, green apron over a white T-shirt", "done (yours)"),
+    ("char_server_*.webp", "（出杯店員）", "出杯 manager / hands drinks to customers",
+     "your design (S3 below is only a suggestion)", "to make"),
 ]
-CUSTOMERS = [
-    ("char_cust1.png", "上班族 office worker", "a young office worker with a lanyard and loose tie, holding a phone"),
-    ("char_cust2.png", "阿嬤 grandma", "a smiling grandma with a bun, cardigan and a red-and-white striped market bag"),
-    ("char_cust3.png", "高中生 high-schooler", "a high-school student in a plain generic uniform (no school emblem), backpack, headphones around the neck"),
-    ("char_cust4.png", "黑熊遊客 bear tourist", "a Formosan black bear tourist with a sun hat and a small camera"),
-    ("char_cust5.png", "阿伯 grandpa", "a grandpa with a flat cap and a walking cane, thumbs up"),
-    ("char_cust6.png", "石虎 leopard-cat kid", "a small Formosan leopard cat kid with a yellow school hat and a balloon"),
+# 出杯店員：建議而已，名字和長相由你決定
+SERVER = ("a friendly young man in his 20s, short messy hair, cream T-shirt under a tea-brown apron, a pencil behind one ear, easy-going smile")
+# 菜單卡：只畫飲料（由簡單到複雜、由便宜到貴）
+DRINKS = [
+    ("drink_1.png", "古早味紅茶", "a plain iced black tea, clear amber-red tea with ice cubes, no toppings"),
+    ("drink_2.png", "珍珠奶茶", "a classic pearl milk tea: beige milk tea with a layer of glossy black tapioca pearls at the bottom"),
+    ("drink_3.png", "紅茶拿鐵", "a black tea latte: a white fresh-milk layer on top slowly swirling into amber black tea below"),
+    ("drink_4.png", "黑糖珍珠鮮奶", "brown-sugar pearl fresh milk: white milk with thick dark brown-sugar syrup streaks running down the inside of the cup, warm brown pearls at the bottom"),
+    ("drink_5.png", "芋泥波波鮮奶", "taro paste mini-pearl milk: a thick lilac taro paste layer smeared up the inside of the cup, white milk, small black mini pearls"),
+    ("drink_6.png", "凍頂烏龍奶蓋", "a Dongding oolong with cheese foam: golden oolong tea topped with a thick creamy white milk-foam cap, a sprinkle of tea leaves on top, the fanciest drink"),
 ]
-PROPS = [
-    ("prop_st1.png", "紅茶桶", "a big copper tea urn with a little tap, gentle steam, a burlap sack of black tea leaves leaning on it"),
-    ("prop_st2.png", "珍珠鍋", "a large steel pot of bubbling glossy black tapioca pearls on a small gas stove"),
-    ("prop_st3.png", "鮮奶櫃", "a rounded vintage pastel-blue fridge with metal milk cans and glass milk bottles beside it"),
-    ("prop_st4.png", "黑糖鍋", "a wide black wok of glossy dark brown-sugar syrup with a few sugar-cane sticks leaning beside it"),
-    ("prop_st5.png", "芋圓蒸籠", "a stack of three bamboo steamer baskets, the top one open showing purple, yellow and orange taro balls"),
-    ("prop_st6.png", "高山烏龍壺", "an elegant clay teapot and two tiny cups on a wooden tray, a small glazed tea jar behind, a soft golden glow"),
-]
+CUP = ("All six drinks use the same cup: a clear plastic cup with a domed lid and a pink straw, same size and angle, "
+       "so they look like one menu.")
 # 翻修 = 換「某幾件」圖層（v0.4.1 起店面是圖層，不再整張重畫）。檔名 shop_<件>_t<等級>，遊戲自動找，缺的往下一級。
 TIERS = [
     (2, "小店面 small shop", [
@@ -131,20 +110,21 @@ def build():
 │ FULL SCREEN  YOUR SHOP (layers)│  empty room + your parts (tools/shop_layers.py); on short
 │   [接單] chip  ← entrance      │  screens the camera trims the roof first, then the bottom.
 │        customers queue         │  The game puts buttons on fixed spots:
-│   cashier · counter · [出杯]   │   接單 top-left · 出杯 right · 製作 bottom-middle
-│   barista · bar · [製作]       │   外送 on the scooter · 翻修 top-right
+│   counter · [出杯]             │   接單 top-left · 出杯 right · 製作 bottom-middle
+│   bar · [製作]                 │   外送 on the scooter · 翻修 top-right
+│   staff appear only once hired │   (阿珠姨 = 接單, 小葵 = 製作, S3 = 出杯)
 ├── 飲料菜單 ▼ (strip) ─────────┤  ← bottom of the screen
 │ SCROLL DOWN  drinks menu       │  2 × 3 upgrade cards (game UI); each card shows a
-│  [紅茶] [珍奶] [鮮奶茶]        │  small prop + the drink's staff character
-│  [黑糖] [芋圓] [烏龍]          │
+│  [古早味紅茶][珍珠奶茶][紅茶拿鐵] │  each card shows just the drink cup
+│  [黑糖珍珠鮮奶][芋泥波波][凍頂烏龍]│
 └──────────────────────────────┘
 ```
 
 ### Workflow: consistency comes from reference images
 1. **Shop**: done. It's built from your separated parts as layers (`tools/shop_layers.py`), so there's no text sign.
 2. **R2–R4 renovations**: *edits of single parts* (the room, the counter, the bar). Each keeps its size and position, so the buttons stay on their spots.
-3. **#1 Cast sheet**: the reference for every character. Attach it as image 1 each time.
-4. **Characters and props**: one prompt per image. Staff and customers are drawn slightly from above, so they fit inside the shop image.
+3. **Style reference**: attach one of your finished characters (e.g. 阿珠姨) as image 1. It replaces the old cast sheet, which is no longer needed.
+4. **Characters and drinks**: one prompt per image. Staff are drawn slightly from above, so they fit inside the shop image.
 5. One change per edit. If something drifts, say what to keep: "Keep everything else identical."
 
 ### Getting images into the game (done by the tool, not by hand)
@@ -175,38 +155,39 @@ The big sign is gone (it's not one of the parts). The ORDER board and the MENU s
 | File | Name | Job | Who |
 |---|---|---|---|
 """)
-    for f, name, job, desc, _ in STAFF:
-        md.append(f"| `{f}` | {name} | {job} | {desc} |\n")
+    for f, name, job, desc, status in STAFF:
+        md.append(f"| `{f}` | {name} | {job} | {desc} · **{status}** |\n")
     md.append("""
-Customers: 4 humans + 2 animals (see C1–C6). **Later (not in this build):** flyer mascots (living tapioca-pearl / tea-leaf sprites) for a 「發傳單」 event.
+Staff appear in the shop **only after you hire that task's manager**. Customers: done (10 × 2 poses, yours).
+**Later (not in this build):** flyer mascots (living tapioca-pearl / tea-leaf sprites) for a 「發傳單」 event.
 
 ---
 
 ## P0 — needed first (the game looks finished with just these)
 
 """)
-    cast_line = "; ".join(f"({i + 1}) {name}: {desc}" for i, (_, name, _, desc, _) in enumerate(STAFF))
-    md.append(block("#1 Style & cast sheet (reference image, not used in game)", "`ref_cast_sheet.png`", p(
-        "A character line-up sheet for a cozy mobile game about a Taiwanese bubble tea shop, on plain cream paper. "
-        f"Eight shop staff stand in one neat row, evenly spaced, not overlapping, all full body, front three-quarter view, same height scale: {cast_line}. "
-        "Below them, a small row of items: a bubble tea cup with black pearls and a pink straw, a gold coin, a copper tea urn, a bamboo steamer. "
-        "Even, soft lighting; consistent line weight across every figure."), aspect="16:9",
-        note="Re-roll until all eight feel like one family. This image is the anchor; everything else copies it."))
-
     md.append("### Shop (done: your separated parts)\n\nThe shop is now built from your parts (empty room + counter, bar, toppings, plants, board, stool, basket, scooter) by `tools/shop_layers.py`. "
               "That removed the text sign, so **SH1 is no longer needed.** The start screen (`key_title.jpg`) is baked from the same layers.\n\n")
-    md.append("### Characters (transparent): S1–S2 stand in the shop image, S3–S8 sit on the drink cards\n\n")
-    for i, (f, name, job, desc, pose) in enumerate(STAFF):
-        sprite = SHOP_SPRITE if i < 2 else SPRITE
-        where = "Stands inside the shop image." if i < 2 else "Sits on a drink upgrade card next to its prop."
-        md.append(block(f"S{i + 1} {name} — {job}", f"`{f}`", p(
-            REF_CAST, f"Draw {name} from the cast sheet: {desc}. Pose: {pose}.", sprite), aspect="1:1", note=where))
+    md.append("### S3 出杯 staff (transparent, 2 poses)\n\nStands at the right register and appears when the 出杯 manager is hired. "
+              "Make **idle** first, then **serve** as an edit of idle so the character stays identical. Then:\n"
+              "`python3 tools/staff_frames.py server idle=a.png serve=b.png` and tell me the aspect it prints.\n\n")
+    md.append(block("S3a 出杯 staff — idle", "`char_server_idle`", p(
+        REF_STYLE.replace("style sheet (image 1)", "character 阿珠姨 (image 1)"),
+        f"A new shop staff member for the same game, the one who hands drinks to customers: {SERVER}. "
+        "Pose: standing relaxed, front three-quarter view, hands loosely together, friendly smile.", SHOP_SPRITE),
+        aspect="9:16 (like your other staff images)", note="Suggestion only: change the description to your own design."))
+    md.append(block("S3b 出杯 staff — serve", "`char_server_serve`", p(
+        REF_POSE, "Pose: leaning slightly forward, holding a bubble tea cup out towards the viewer with both hands, big smile.", SHOP_SPRITE),
+        aspect="same as S3a", note="Attach S3a as image 1."))
 
-    md.append("### Drink-card props (transparent)\n\n")
-    for i, (f, name, desc) in enumerate(PROPS):
-        md.append(block(f"P{i + 1} {name}", f"`{f}`", p(
-            REF_STYLE, f"A single game prop: {desc}. Side view, slightly from the front, sitting on an invisible floor.", SPRITE.replace("character (or object)", "object")),
-            aspect="1:1"))
+    md.append("### Drink cards: done (yours)\n\n6 drinks, cut by `python3 tools/drink_art.py 1=a.webp ... 6=f.webp` → `drink_<n>.webp` "
+              "(same cup width, bottoms aligned). The prompts below are kept in case you want to redo one.\n\n" + CUP + " From simple and cheap (1) to fancy and expensive (6).\n\n")
+    for i, (f, name, desc) in enumerate(DRINKS):
+        md.append(block(f"D{i + 1} {name}", f"`{f}`", p(
+            REF_STYLE.replace("style sheet (image 1)", "character 阿珠姨 (image 1)").replace(" and character proportions", ""),
+            f"A single drink for a bubble tea shop menu: {desc}. {CUP} Front view, slightly from above, cute and appetising.",
+            SPRITE.replace("character (or object)", "drink").replace("full body visible", "whole cup visible")),
+            aspect="1:1", note="Attach D1 as image 2 for D2–D6 so every cup matches." if i else "Make this one first; it sets the cup for the rest."))
 
     md.append("## P1 — renovations (the mid-term goal you can see)\n\n")
     md.append("Each tier swaps **one or two parts**, not the whole shop. Attach the part being changed (the room or the cutout) as image 1. "
@@ -239,10 +220,10 @@ Customers: 4 humans + 2 animals (see C1–C6). **Later (not in this build):** fl
     md.append(block("K2 Branch teaser — 第二家分店：台中", "`key_branch.png`", p(
         REF_STYLE,
         "A wide banner illustration: a brand-new bubble tea shop on a sunny Taichung street, still wrapped with a big pink ribbon and bow for its grand opening, "
-        "confetti, the black bear 黑皮 and the auntie 阿珠姨 from the cast sheet peeking excitedly from the side. Celebratory but calm, no text."), aspect="16:9"))
+        "confetti, the auntie 阿珠姨 and 小葵 (attached as images 1 and 2) peeking excitedly from the side. Celebratory but calm, no text."), aspect="16:9"))
     md.append(block("K3 App icon", "`app_icon.png`", p(
         REF_STYLE,
-        "An app icon: the black bear 黑皮 from the cast sheet hugging a big bubble tea cup with black pearls and a pink straw, centred, "
+        "An app icon: the pearl milk tea cup from D2 (attached), big and centred with a happy little face on the cup, "
         "on a soft milk-tea beige rounded-square background, bold readable silhouette at small size."), aspect="1:1"))
 
     md.append("""## Later (design doc only, not built)
@@ -254,7 +235,8 @@ Customers: 4 humans + 2 animals (see C1–C6). **Later (not in this build):** fl
 |---|---|---|
 | Done | room + 9 shop parts + scooter (yours) → shop layers, start screen | 11 images |
 | Done | 阿珠姨 3 poses + 小葵 4 poses (yours) → `tools/staff_frames.py` | 7 images |
-| P0 | ref_cast_sheet, char_st1–6, prop_st1–6 | 13 images |
+| Done | drink_1–6 (yours) → `tools/drink_art.py` | 6 images |
+| P0 | S3 出杯 staff (2 poses) | 2 images |
 | Done | 10 customers × 2 poses (yours) → `tools/staff_frames.py` | 20 images |
 | P1 | R2–R4 parts (6 edits), icon_manager | 7 images |
 | P2 | key_branch, app_icon | 2 images |

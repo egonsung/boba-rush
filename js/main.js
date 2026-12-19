@@ -111,7 +111,19 @@ const handlers = {
     tappedIds.add(id);
     if (!wasStarted) track('day_start', { day: S.day });
   },
-  openSheet(id) { initAudio(); if (modal) return; openSheet(id); },
+  // 升級：直接在面板 / 卡片上，點一下 +1 級（按住連續升級）
+  upgrade(id) {
+    initAudio(); if (modal || !S || S.over) return;
+    const st = L.byId(S, id);
+    if (!L.upgrade(S, st, 1)) { sfx.deny(); shake(id); return; }
+    track('upgrade', { id, level: st.level, day: S.day });
+  },
+  hire(id) {
+    initAudio(); if (modal || !S || S.over) return;
+    const st = L.byId(S, id);
+    if (!L.hire(S, st)) { sfx.deny(); shake(id); return; }
+    track('hire', { id, day: S.day });
+  },
   unlock(id) {
     initAudio(); if (modal) return;
     const d = L.byId(S, id);
@@ -126,84 +138,6 @@ const handlers = {
     track('buy_delivery', { day: S.day, t: Math.round(S.elapsed) });
   },
 };
-
-// ============================================================
-// 升級面板：點 ⬆ 打開。工作（店面圖上）→ 面板蓋住下面的菜單；飲料（菜單）→ 面板蓋住上面的店
-// ============================================================
-let sheetId = null;
-function openSheet(id) {
-  sheetId = id;
-  const sh = $('sheet');
-  const top = id.startsWith('drink');
-  sh.classList.toggle('at-top', top);
-  sh.style.top = top ? $('scene').offsetTop + 'px' : '';
-  sh.classList.remove('hidden');
-  document.querySelectorAll('.picked').forEach((el) => el.classList.remove('picked'));
-  els[id].band.classList.add('picked');
-  sheetCache.clear();
-  track('sheet_open', { id, day: S.day });
-}
-function closeSheet() {
-  sheetId = null;
-  $('sheet').classList.add('hidden');
-  document.querySelectorAll('.picked').forEach((el) => el.classList.remove('picked'));
-}
-const sheetCache = new Map();
-const setSh = (id, html) => { if (sheetCache.get(id) !== html) { sheetCache.set(id, html); $(id).innerHTML = html; } };
-function renderSheet() {
-  if (!sheetId) return;
-  const st = L.byId(S, sheetId);
-  const c = L.stationCfg(S, st);
-  const drink = st.kind === 'drink';
-  const amt = L.amountPerCycle(S, st), nxt = L.amountPerCycle(S, st, st.level + 1);
-  setSh('sh-name', drink ? `飲料・${c.name}` : c.name);
-  setSh('sh-lv', 'Lv' + st.level);
-  setSh('sh-amt', drink ? `每杯 +${fmt(amt)} → <b>+${fmt(nxt)}</b> 元` : `${fmtCups(amt)} → <b>${fmtCups(nxt)}</b> 杯/輪`);
-  const ms = L.nextMilestone(CONFIG, st.level);
-  if (ms) {
-    const prev = [...CONFIG.milestones].reverse().find((m) => m.level <= st.level)?.level || 1;
-    $('sh-ms-fill').style.width = ((st.level - prev) / (ms.level - prev) * 100) + '%';
-    setSh('sh-ms-text', `Lv${ms.level} ${drink ? '售價' : '產量'} ×${ms.mult}（還差 ${ms.level - st.level} 級）`);
-  } else {
-    $('sh-ms-fill').style.width = '100%';
-    setSh('sh-ms-text', '所有里程碑都達成了！');
-  }
-  const c1 = L.upgradeCost(S, st), c10 = L.upgradeCostN(S, st, 10);
-  setSh('sh-up1', `升級 ×1<b>${fmt(c1)}</b>`);
-  setSh('sh-up10', `升級 ×10<b>${fmt(c10)}</b>`);
-  $('sh-up1').classList.toggle('no', S.cash < c1);
-  $('sh-up10').classList.toggle('no', S.cash < c10);
-  if (drink) {   // 飲料不用店長：升級只決定售價
-    $('sh-hire').classList.add('hidden');
-    $('sh-mgr-on').classList.add('hidden');
-    setSh('sh-note', '菜單上每一種飲料的加價加起來＝每杯售價。三個工作都會變賺！');
-    return;
-  }
-  $('sh-hire').classList.toggle('hidden', st.manager);
-  $('sh-mgr-on').classList.toggle('hidden', !st.manager);
-  setSh('sh-hire', `請店長<b>${fmt(c.managerCost)}</b>`);
-  $('sh-hire').classList.toggle('no', S.cash < c.managerCost);
-  setSh('sh-note', st.manager
-    ? `店長：閒置 ${CONFIG.manager.delay} 秒就自動做（×1），打烊後顧夜班。自己點綠區還是 ×2！`
-    : '店長：你沒點時自動做（×1），打烊後顧夜班賺放置收益');
-}
-function sheetUpgrade(n) {
-  initAudio();
-  if (!sheetId || modal) return;
-  const st = L.byId(S, sheetId);
-  if (!L.upgrade(S, st, n)) { sfx.deny(); shake(sheetId); return; }
-  track('upgrade', { id: sheetId, level: st.level, n, day: S.day });
-}
-$('sh-up1').addEventListener('click', () => sheetUpgrade(1));
-$('sh-up10').addEventListener('click', () => sheetUpgrade(10));
-$('sh-hire').addEventListener('click', () => {
-  initAudio();
-  if (!sheetId || modal) return;
-  const st = L.byId(S, sheetId);
-  if (st.kind === 'drink' || !L.hire(S, st)) { sfx.deny(); return; }
-  track('hire', { id: sheetId, day: S.day });
-});
-$('sh-close').addEventListener('click', closeSheet);
 
 // ============================================================
 // 翻修（中期目標）/ 旗艦店之後：分店預告
@@ -246,7 +180,6 @@ function startDay() {
   settled = null;
   tappedIds = new Set();
   buildScene(S, handlers);
-  closeSheet();
   const top = S.targets[2];
   document.querySelectorAll('.tick').forEach((tk, i) => (tk.style.left = (S.targets[i] / top * 100) + '%'));
   $('day-tag').textContent = `第 ${S.day} 天`;
@@ -278,7 +211,8 @@ function drainFx() {
         break;
       }
       case 'upgrade':
-        if (f.milestone) { floatText(f.id, '里程碑！', 'big'); sfx.big(); vibrate(30); } else sfx.upgrade();
+        if (f.milestone) { floatText(f.id, '里程碑！', 'big'); sfx.big(); vibrate(30); }
+        else { floatText(f.id, 'Lv' + L.byId(S, f.id).level, 'lvup', 72, 70); sfx.upgrade(); }
         break;
       case 'hire': floatText(f.id, '店長上工！', 'big'); sfx.big(); break;
       case 'unlock': floatText(f.id, '上架！', 'big'); sfx.big(); vibrate(30); break;
@@ -317,7 +251,6 @@ function renderHud() {
 // 新手引導（只在第一次玩的第 1 天）
 // ============================================================
 const bnId = () => L.throughput(S).bottleneck;
-const sheetOn = (id) => sheetId && (!id || sheetId === id);
 const TUT = [
   { el: () => els.order.gauge, text: () => '指針進<b style="color:#8ED16F">綠區</b>時點「接單」<br>效率 ×2！',
     when: () => true, done: () => tappedIds.has('order') },
@@ -325,14 +258,11 @@ const TUT = [
     when: () => S.order.buffer >= 1, done: () => tappedIds.has('prep') },
   { el: () => els.serve.gauge, text: () => '點「出杯」交給客人，才會賺錢！',
     when: () => S.prep.buffer >= 1, done: () => tappedIds.has('serve') },
-  { el: () => (sheetOn() ? $('sh-up1') : els[bnId()].up),
-    text: () => (sheetOn() ? '點「升級」！' : '有錢了！升級標著<b>「瓶頸」</b>的工作'),
+  { el: () => els[bnId()].up, text: () => '有錢了！點 ⬆ 升級標著<b>「瓶頸」</b>的工作',
     when: () => S.cash >= L.upgradeCost(S, L.byId(S, bnId())), done: () => S.stats.upgrades > 0 },
-  { el: () => (sheetOn('drink0') ? $('sh-up1') : els.drink0.up),
-    text: () => (sheetOn('drink0') ? '飲料升級＝每杯賣更貴' : '下面是飲料菜單：升級飲料，每杯多賺'),
+  { el: () => els.drink0.up, text: () => '飲料菜單：點 ⬆ 升級飲料<br>每杯賣更貴（按住可以連續升級）',
     when: () => S.cash >= L.upgradeCost(S, S.drinks[0]), done: () => S.drinks[0].level > 1 || S.stats.upgrades > 2, timeout: 12 },
-  { el: () => (sheetOn() && !sheetOn('drink0') ? $('sh-hire') : els.order.up),
-    text: () => (sheetOn() && !sheetOn('drink0') ? '請店長：你沒空時自動做（只有 ×1）<br>打烊後還會顧夜班！' : '點工作的 ⬆ 可以請店長'),
+  { el: () => els.order.hire, text: () => '請店長：你沒空時自動做（只有 ×1）<br>店員會出現在店裡，打烊後還會顧夜班！',
     when: () => S.cash >= CONFIG.tasks.order.managerCost, done: () => S.stats.managers > 0, timeout: 10 },
 ];
 let tut = null;
@@ -347,10 +277,9 @@ function updateTutorial(dt) {
   if (step.timeout && tut.shownFor > step.timeout) { tut.i++; tut.shownFor = 0; return; }
   let target = step.el();
   if (!target || target.offsetParent === null) { box.classList.add('hidden'); return; }
-  if (sheetId && !$('sheet').contains(target)) { box.classList.add('hidden'); return; }   // 面板蓋住目標時先不顯示
   let r = target.getBoundingClientRect(), text = step.text();
   const view = $('scene').getBoundingClientRect();
-  if (!$('sheet').contains(target) && (r.top < view.top || r.bottom > view.bottom)) {
+  if (r.top < view.top || r.bottom > view.bottom) {
     // 目標在畫面外（菜單在下面、或已經滑到菜單）→ 指向底部那一條
     const below = r.bottom > view.bottom;
     target = els.menuHead; r = target.getBoundingClientRect();
@@ -468,7 +397,6 @@ $('btn-rescue-skip').addEventListener('click', () => {
 // ============================================================
 function endDay() {
   S.over = true; modal = true;
-  closeSheet();
   $('tut').classList.add('hidden');
   $('btn-boost').classList.add('hidden');
   const day = S.day;
@@ -556,7 +484,6 @@ function loop(now) {
     drainFx();
     renderScene(S);
     renderHud();
-    renderSheet();
     updateTutorial(dt);
     if (now - lastAutosave > 5000) { lastAutosave = now; persist(); }
   }
