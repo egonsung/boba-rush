@@ -1,8 +1,8 @@
 // ============================================================
 // track.js — 數據埋點（Demo 版：存在 localStorage + console）
 // 正式版把 send() 換成 Firebase / GameAnalytics 即可
-// 事件：round_start, tap, upgrade, hire, unlock, rush_end,
-//       ad_offer, ad_show, ad_complete, rescue_offer, round_end
+// 事件：open, start_click, day_start, upgrade, hire, unlock, buy_delivery, renovate,
+//       rush_end, ad_offer, ad_show, ad_complete, rescue_skip, day_end（含 perfectRate）
 // ============================================================
 const KEY = 'boba_events';
 const MAX = 400;
