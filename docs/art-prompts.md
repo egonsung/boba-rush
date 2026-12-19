@@ -5,17 +5,34 @@
 
 ## 0. How to use
 
+### What the game screen is now (v0.4)
+```
+┌──────────────────────────────┐
+│ HUD (game UI, not art)        │
+├──────────────────────────────┤
+│ TOP ≈55%  YOUR SHOP IMAGE      │  bg_shop_t1.png = your 3/4-view shop, cropped
+│   [接單] chip  ← entrance      │  from under the roof edge to the bottom of the bar.
+│        customers queue         │  The game puts buttons on fixed spots:
+│   cashier · counter · [出杯]   │   接單 top-left · 出杯 right · 製作 bottom-middle
+│   barista · bar · [製作]       │   外送 on the scooter · 翻修 top-right
+├──────────────────────────────┤
+│ BOTTOM  飲料菜單 drinks menu   │  2 × 3 upgrade cards (game UI); each card shows a
+│  [紅茶] [珍奶] [鮮奶茶]        │  small prop + the drink's staff character
+│  [黑糖] [芋圓] [烏龍]          │
+└──────────────────────────────┘
+```
+
 ### Workflow: consistency comes from reference images
-1. **#1 Style & cast sheet**: generate until you like it. It is **image 1** for every later prompt; attach it every time.
-2. **Z1–Z3 zone backgrounds**: one flat side-view image per zone (storefront, bar, prep wall).
-   One whole-shop image was tried: Nano Banana drew it as a 3/4 top-down view, which doesn't line up with the game's flat zones.
-3. **R2–R4 renovations**: *edit* the previous storefront (attach it), one change per run, so the counter stays in the same place.
-4. **Characters and props**: one prompt per image, always with the cast sheet attached.
+1. **SH1 — text-free shop** (most important): remove the writing from your shop image. That one image becomes the start screen *and* the game's shop.
+2. **R2–R4 renovations**: *edits of SH1*, one per tier. The layout must not move, because the buttons sit on fixed spots.
+3. **#1 Cast sheet**: the reference for every character. Attach it as image 1 each time.
+4. **Characters and props**: one prompt per image. Staff and customers are drawn slightly from above, so they fit inside the shop image.
 5. One change per edit. If something drifts, say what to keep: "Keep everything else identical."
 
-### Resizing (done by the tool, not by hand)
+### Getting images into the game (done by the tool, not by hand)
 ```bash
-python3 tools/assets.py shrink      # backgrounds → 1080 wide, characters/props → 512px, compressed
+python3 tools/assets.py shop SH1.png 1    # crop the 9:16 shop image → assets/bg_shop_t1.png (R2 → 2, R3 → 3, R4 → 4)
+python3 tools/assets.py shrink            # characters/props → 512px, compressed
 ```
 Needs Python + Pillow (`pip install pillow`). Or send me the images and I'll run it.
 
@@ -26,32 +43,14 @@ change the prompt to "plain solid white background", then use a background remov
 ### Aspect ratios
 | Asset | Ask for | Used in game as |
 |---|---|---|
-| Storefront, bar (Z1, Z2, R2–R4) | 21:9 (or 16:9) | full width of the zone, cropped to fit |
-| Prep wall (Z3) | 1:1 | behind the six cards |
+| Shop SH1, R2–R4 | keep 9:16 (same as your image) | cropped to the top half of the game; full image = start screen |
 | Characters, props, icons | 1:1 | 512×512 or smaller |
-| Start screen (K1) | 9:16 | full-screen background |
 | Branch teaser (K2) | 16:9 | banner in the renovation pop-up |
 
 ### Text
 No text in any image. The game draws all text, and signs stay blank or show a teacup doodle.
 This also avoids looking like any real tea brand (a red line in the brief).
-
-## Screen layout (what the zone images must match)
-
-```
-┌──────────────────────────────┐
-│ HUD (game UI, not art)        │
-├──────────────────────────────┤
-│ TOP 25%  店面 storefront       │  customers (left) → counter + cashier (right)
-├──────────────────────────────┤
-│ MIDDLE 25%  吧台 drink bar     │  tray → barista shakes → sealer
-├──────────────────────────────┤
-│ BOTTOM 50%  備料區 prep area   │  2 rows × 3 alcoves; each alcove holds one
-│  [紅茶] [珍奶] [鮮奶茶]        │  drink station (prop + worker drawn on top
-│  [黑糖] [芋圓] [烏龍]          │  by the game, inside UI cards)
-└──────────────────────────────┘
-Upper third of each zone = calm (labels, timing bar, buttons sit there).
-```
+**Your current image has writing on it** (the sign, the ORDER board, the MENU card). It's fine for testing, but SH1 must replace it before anything goes public.
 
 ## Cast（員工）
 
@@ -81,47 +80,41 @@ Re-roll until all eight feel like one family. This image is the anchor; everythi
 A character line-up sheet for a cozy mobile game about a Taiwanese bubble tea shop, on plain cream paper. Eight shop staff stand in one neat row, evenly spaced, not overlapping, all full body, front three-quarter view, same height scale: (1) 阿珠姨: a cheerful Taiwanese auntie in her 50s, short permed hair, round glasses on a beaded chain, floral blouse under a pink apron; (2) 小葵: a university-student part-timer, high ponytail, green visor cap, green apron over a white T-shirt, energetic; (3) 黑皮: a chubby cute Formosan black bear with a cream V-shaped chest mark, cream apron, small towel around the neck; (4) 阿德伯: a friendly Taiwanese uncle in his 60s, white towel over one shoulder, white tank top and dark apron, rolled sleeves, a small cartoon koi tattoo on the forearm; (5) 小石: a Formosan leopard cat (石虎) standing upright, round ears with white spots behind them, two white stripes on the forehead, light-blue apron; (6) 阿甲: a round chubby pangolin standing upright, warm brown overlapping scales, small chef's neckerchief and an apron; (7) 藍藍: a Taiwan blue magpie standing upright, deep blue body, black head, red beak and legs, long blue tail with white tips, tiny apron; (8) 猴老師: a calm elderly Formosan rock macaque tea master, grey-brown fur, pinkish face, beige linen tea-master jacket. Below them, a small row of items: a bubble tea cup with black pearls and a pink straw, a gold coin, a copper tea urn, a bamboo steamer. Even, soft lighting; consistent line weight across every figure. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
-### Zone backgrounds (opaque, one per zone)
+### Shop image (opaque)
 
-#### Z1 店面 storefront — tier 1 路邊攤
-**Save as:** `bg_store_t1.png`　**Aspect:** 21:9 (16:9 if 21:9 is not offered)
+#### SH1 Text-free shop — tier 1 路邊攤 (edit of your shop image)
+**Save as:** `key_title.png` (full) → `bg_shop_t1.png` (via `tools/assets.py shop`)　**Aspect:** keep 9:16
 
-```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. Flat 2D side elevation: the camera is at eye level looking straight at the scene, like a stage set or a side-scrolling game background. No top-down view, no isometric angle, no visible depth of the floor: the floor is only a thin straight strip along the bottom edge. The street side of a tiny night-market-style bubble tea stall. LEFT 40%: empty street pavement where a queue of customers will stand. CENTRE-RIGHT: a wooden cart counter at waist height with a striped pink-and-cream awning above it and a hanging bulb, a blank chalkboard leaning on the cart. Behind the counter, a glimpse of a simple wooden back wall. Daytime, soft warm light. Keep the upper third of the image calm and low-detail (plain sky, awning or wall), because the game puts labels and a timing bar there. Keep the right 15% calm too, because a button sits there. The scene is EMPTY: no people, no animals, no cups or drinks; characters and props are added later as separate images. All signs and boards are blank. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
-
-#### Z2 吧台 drink bar
-**Save as:** `bg_prep_t1.png`　**Aspect:** 21:9 (16:9 if 21:9 is not offered)
+Attach your 3/4-view shop image (tiled roof, pink scooter) as image 1. If it redraws the whole scene, run it again with only the sign, then only the counter.
 
 ```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. Flat 2D side elevation: the camera is at eye level looking straight at the scene, like a stage set or a side-scrolling game background. No top-down view, no isometric angle, no visible depth of the floor: the floor is only a thin straight strip along the bottom edge. The inside of the shop behind the bar: a long wooden counter runs across the whole width along the bottom of the image. Behind it, a warm back wall with one small window and a single shelf at mid-height holding a few silver tea dispensers and jars. LEFT 20% of the counter: clear space (an ingredient tray will sit there). MIDDLE: clear counter space (the barista stands here). Just right of the middle: a clear spot (a cup-sealing machine will sit there). Keep the upper third of the image calm and low-detail (plain sky, awning or wall), because the game puts labels and a timing bar there. Keep the right 15% calm too, because a button sits there. The scene is EMPTY: no people, no animals, no cups or drinks; characters and props are added later as separate images. All signs and boards are blank. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Remove all writing from this image: the letters on the wooden sign above the entrance (keep the bear emblem and a blank board), the writing on the ORDER chalkboard (leave a teacup doodle), and the writing on the paper menu, the MENU stand and the register screens on the counter (leave simple drink pictures or blank). Keep everything else exactly the same: composition, colours, line style, lighting and every object. No people, no animals. Change nothing else.
 ```
 
-#### Z3 備料區 prep-area wall
-**Save as:** `bg_stations_t1.png`　**Aspect:** 1:1
-
-```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. Flat 2D side elevation: the camera is at eye level looking straight at the scene, like a stage set or a side-scrolling game background. No top-down view, no isometric angle, no visible depth of the floor: the floor is only a thin straight strip along the bottom edge. The back-kitchen wall seen straight on: warm cream tiles, a few simple shelves with glass jars, baskets of tea leaves and sacks of tapioca, evenly spread and low-contrast with no focal point, because six UI cards will sit on top of it. Soft even light. The scene is EMPTY: no people, no animals, no cups or drinks; characters and props are added later as separate images. All signs and boards are blank. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
-
-### Characters (transparent)
+### Characters (transparent): S1–S2 stand in the shop image, S3–S8 sit on the drink cards
 
 #### S1 阿珠姨 — 店面・收銀 / owner
 **Save as:** `char_cashier.png`　**Aspect:** 1:1
 
+Stands inside the shop image.
+
 ```
-Use the attached cast sheet (image 1) as the reference for this character: same face, outfit, colours and proportions. Draw 阿珠姨 from the cast sheet: a cheerful Taiwanese auntie in her 50s, short permed hair, round glasses on a beaded chain, floral blouse under a pink apron. Pose: standing behind a counter height, turned three-quarters to the LEFT (towards the customers), handing over a bubble tea cup with both hands, big warm smile. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Use the attached cast sheet (image 1) as the reference for this character: same face, outfit, colours and proportions. Draw 阿珠姨 from the cast sheet: a cheerful Taiwanese auntie in her 50s, short permed hair, round glasses on a beaded chain, floral blouse under a pink apron. Pose: standing, front three-quarter view seen slightly from above (high camera, like the shop image), holding a bubble tea cup out with both hands, big warm smile. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
 #### S2 小葵 — 吧台・搖飲料 / barista
 **Save as:** `char_barista.png`　**Aspect:** 1:1
 
+Stands inside the shop image.
+
 ```
-Use the attached cast sheet (image 1) as the reference for this character: same face, outfit, colours and proportions. Draw 小葵 from the cast sheet: a university-student part-timer, high ponytail, green visor cap, green apron over a white T-shirt, energetic. Pose: facing the viewer, shaking a silver cocktail shaker above her shoulder with both hands, eyes squeezed happily. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Use the attached cast sheet (image 1) as the reference for this character: same face, outfit, colours and proportions. Draw 小葵 from the cast sheet: a university-student part-timer, high ponytail, green visor cap, green apron over a white T-shirt, energetic. Pose: standing, front three-quarter view seen slightly from above (high camera, like the shop image), shaking a silver cocktail shaker above her shoulder with both hands, eyes squeezed happily. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
 #### S3 黑皮 — 紅茶桶 / black tea
 **Save as:** `char_st1.png`　**Aspect:** 1:1
+
+Sits on a drink upgrade card next to its prop.
 
 ```
 Use the attached cast sheet (image 1) as the reference for this character: same face, outfit, colours and proportions. Draw 黑皮 from the cast sheet: a chubby cute Formosan black bear with a cream V-shaped chest mark, cream apron, small towel around the neck. Pose: turned three-quarters to the LEFT, pouring tea from a ladle, focused and proud. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
@@ -130,12 +123,16 @@ Use the attached cast sheet (image 1) as the reference for this character: same 
 #### S4 阿德伯 — 珍珠鍋 / tapioca pearls
 **Save as:** `char_st2.png`　**Aspect:** 1:1
 
+Sits on a drink upgrade card next to its prop.
+
 ```
 Use the attached cast sheet (image 1) as the reference for this character: same face, outfit, colours and proportions. Draw 阿德伯 from the cast sheet: a friendly Taiwanese uncle in his 60s, white towel over one shoulder, white tank top and dark apron, rolled sleeves, a small cartoon koi tattoo on the forearm. Pose: turned three-quarters to the LEFT, stirring with a big wooden paddle, relaxed grin. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
 #### S5 小石 — 鮮奶櫃 / fresh milk
 **Save as:** `char_st3.png`　**Aspect:** 1:1
+
+Sits on a drink upgrade card next to its prop.
 
 ```
 Use the attached cast sheet (image 1) as the reference for this character: same face, outfit, colours and proportions. Draw 小石 from the cast sheet: a Formosan leopard cat (石虎) standing upright, round ears with white spots behind them, two white stripes on the forehead, light-blue apron. Pose: turned three-quarters to the LEFT, carrying a glass milk bottle in both paws, curious expression. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
@@ -144,12 +141,16 @@ Use the attached cast sheet (image 1) as the reference for this character: same 
 #### S6 阿甲 — 黑糖鍋 / brown sugar
 **Save as:** `char_st4.png`　**Aspect:** 1:1
 
+Sits on a drink upgrade card next to its prop.
+
 ```
 Use the attached cast sheet (image 1) as the reference for this character: same face, outfit, colours and proportions. Draw 阿甲 from the cast sheet: a round chubby pangolin standing upright, warm brown overlapping scales, small chef's neckerchief and an apron. Pose: turned three-quarters to the LEFT, stirring a wok with a long spatula, cheeks a little rosy from the heat. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
 #### S7 藍藍 — 芋圓蒸籠 / taro balls
 **Save as:** `char_st5.png`　**Aspect:** 1:1
+
+Sits on a drink upgrade card next to its prop.
 
 ```
 Use the attached cast sheet (image 1) as the reference for this character: same face, outfit, colours and proportions. Draw 藍藍 from the cast sheet: a Taiwan blue magpie standing upright, deep blue body, black head, red beak and legs, long blue tail with white tips, tiny apron. Pose: turned three-quarters to the LEFT, lifting the lid of a bamboo steamer with one wing, steam puffing. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
@@ -158,11 +159,13 @@ Use the attached cast sheet (image 1) as the reference for this character: same 
 #### S8 猴老師 — 高山烏龍壺 / oolong tea master
 **Save as:** `char_st6.png`　**Aspect:** 1:1
 
+Sits on a drink upgrade card next to its prop.
+
 ```
 Use the attached cast sheet (image 1) as the reference for this character: same face, outfit, colours and proportions. Draw 猴老師 from the cast sheet: a calm elderly Formosan rock macaque tea master, grey-brown fur, pinkish face, beige linen tea-master jacket. Pose: turned three-quarters to the LEFT, pouring tea from a small clay teapot, eyes half-closed, serene. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
-### Station props (transparent)
+### Drink-card props (transparent)
 
 #### P1 紅茶桶
 **Save as:** `prop_st1.png`　**Aspect:** 1:1
@@ -206,56 +209,35 @@ Use the attached style sheet (image 1) as the style reference: match its line wo
 Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A single game prop: an elegant clay teapot and two tiny cups on a wooden tray, a small glazed tea jar behind, a soft golden glow. Side view, slightly from the front, sitting on an invisible floor. Output a transparent PNG with only the object, no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
-#### P7 備料托盤
-**Save as:** `prop_tray.png`　**Aspect:** 1:1
-
-```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A single game prop: a wooden tray holding small bowls of black tea, tapioca pearls and purple taro balls. Side view, slightly from the front, sitting on an invisible floor. Output a transparent PNG with only the object, no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
-
-#### P8 封口機
-**Save as:** `prop_sealer.png`　**Aspect:** 1:1
-
-```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A single game prop: a cute pink cup-sealing machine with a cup sitting in it. Side view, slightly from the front, sitting on an invisible floor. Output a transparent PNG with only the object, no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
-
-#### P9 做好的飲料
-**Save as:** `prop_cups.png`　**Aspect:** 1:1
-
-```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A single game prop: two finished sealed bubble tea cups with black pearls and pink straws, side by side. Side view, slightly from the front, sitting on an invisible floor. Output a transparent PNG with only the object, no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
-
 ## P1 — renovations (the mid-term goal you can see)
 
-Only the storefront changes per tier. The bar and the prep wall keep their tier-1 images, and the game falls back automatically.
+Each tier is an **edit of the previous tier's 9:16 image**, so the layout never moves. Missing tiers fall back to the one below automatically.
 
-#### R2 Storefront — tier 2 小店面 small shop
-**Save as:** `bg_store_t2.png`　**Aspect:** same as Z1
+#### R2 Shop — tier 2 小店面 small shop
+**Save as:** `master_t2.png` → `bg_shop_t2.png` (`tools/assets.py shop master_t2.png 2`)　**Aspect:** keep 9:16
 
-Attach the **tier 1 storefront** as image 1 and the cast sheet as image 2.
-
-```
-Use the attached style sheet (image 2) as the style reference: match its line wobble, pencil grain, colours and character proportions. Edit this storefront into the next renovation level: a small proper shop front: glass sliding door, a pink-and-cream awning, a wooden counter with a window to the street, potted plants by the door, a blank hanging sign shaped like a teacup. Keep exactly the same camera, flat side view, horizon line, the empty pavement on the left, the counter position, the calm upper third and the calm right edge. No people, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
-```
-
-#### R3 Storefront — tier 3 有座位 shop with seating
-**Save as:** `bg_store_t3.png`　**Aspect:** same as Z1
-
-Attach the **tier 2 storefront** as image 1 and the cast sheet as image 2.
+Attach the **tier 1 image** (SH1) as image 1. Check the counter, bar and scooter didn't move; if they did, re-roll.
 
 ```
-Use the attached style sheet (image 2) as the style reference: match its line wobble, pencil grain, colours and character proportions. Edit this storefront into the next renovation level: a bigger shop with a few small round tables and chairs visible on the street side, string lights, a wall menu board made only of drink pictures, more plants, a bench outside. Keep exactly the same camera, flat side view, horizon line, the empty pavement on the left, the counter position, the calm upper third and the calm right edge. No people, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Use the attached shop image (image 1) as the base. Renovate this bubble tea shop to the next level: upgrade it to a proper small shop: fresh warm-white plaster walls, a glass display window on the left wall, a new pink-and-cream fabric awning at the entrance, polished wooden counter, two more potted plants, warmer lighting. Keep exactly the same camera angle, framing and layout: the tiled roof edge at the top, the entrance and floor in the upper part, the long order counter across the middle with two registers (left and right), the stools on the right, the drink bar along the bottom with blenders on the left, tea urns on the right and the sink in the bottom-right corner, the pink scooter at the top right. Every object stays in the same place and at the same size. No people, no animals, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
-#### R4 Storefront — tier 4 旗艦店 flagship store
-**Save as:** `bg_store_t4.png`　**Aspect:** same as Z1
+#### R3 Shop — tier 3 有座位 shop with seating
+**Save as:** `master_t3.png` → `bg_shop_t3.png` (`tools/assets.py shop master_t3.png 3`)　**Aspect:** keep 9:16
 
-Attach the **tier 3 storefront** as image 1 and the cast sheet as image 2.
+Attach the **tier 2 image** (R2) as image 1. Check the counter, bar and scooter didn't move; if they did, re-roll.
 
 ```
-Use the attached style sheet (image 2) as the style reference: match its line wobble, pencil grain, colours and character proportions. Edit this storefront into the next renovation level: a two-storey flagship store with a large window, warm wooden facade, a big glowing teacup-shaped lantern sign (no text), a small balcony with plants, a queue barrier rope, festive and premium but still cosy. Keep exactly the same camera, flat side view, horizon line, the empty pavement on the left, the counter position, the calm upper third and the calm right edge. No people, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Use the attached shop image (image 1) as the base. Renovate this bubble tea shop to the next level: upgrade it to a shop with seating: add two small round café tables with chairs on the entrance floor on the RIGHT side (keep the left side of the entrance floor clear for the queue), string lights along the roof beam, a wall menu board made only of drink pictures, a tiled backsplash behind the bar. Keep exactly the same camera angle, framing and layout: the tiled roof edge at the top, the entrance and floor in the upper part, the long order counter across the middle with two registers (left and right), the stools on the right, the drink bar along the bottom with blenders on the left, tea urns on the right and the sink in the bottom-right corner, the pink scooter at the top right. Every object stays in the same place and at the same size. No people, no animals, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+```
+
+#### R4 Shop — tier 4 旗艦店 flagship store
+**Save as:** `master_t4.png` → `bg_shop_t4.png` (`tools/assets.py shop master_t4.png 4`)　**Aspect:** keep 9:16
+
+Attach the **tier 3 image** (R3) as image 1. Check the counter, bar and scooter didn't move; if they did, re-roll.
+
+```
+Use the attached shop image (image 1) as the base. Renovate this bubble tea shop to the next level: upgrade it to a premium flagship store: rich honey-wood panelling, brass details on the counter and bar, a big glowing teacup-shaped lantern hanging at the entrance (no text), a velvet queue rope at the entrance, more lush plants, golden evening light, festive but still cosy. Keep exactly the same camera angle, framing and layout: the tiled roof edge at the top, the entrance and floor in the upper part, the long order counter across the middle with two registers (left and right), the stools on the right, the drink bar along the bottom with blenders on the left, tea urns on the right and the sink in the bottom-right corner, the pink scooter at the top right. Every object stays in the same place and at the same size. No people, no animals, no text. Change nothing else. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
 ### Customers (transparent)
@@ -264,42 +246,42 @@ Use the attached style sheet (image 2) as the style reference: match its line wo
 **Save as:** `char_cust1.png`　**Aspect:** 1:1
 
 ```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a young office worker with a lanyard and loose tie, holding a phone. Full body, turned three-quarters to the RIGHT (towards the shop counter), happy, waiting in line. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a young office worker with a lanyard and loose tie, holding a phone. Full body, front three-quarter view facing the viewer (they wait in line facing the counter, which is towards the camera), happy. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
 #### C2 阿嬤 grandma
 **Save as:** `char_cust2.png`　**Aspect:** 1:1
 
 ```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a smiling grandma with a bun, cardigan and a red-and-white striped market bag. Full body, turned three-quarters to the RIGHT (towards the shop counter), happy, waiting in line. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a smiling grandma with a bun, cardigan and a red-and-white striped market bag. Full body, front three-quarter view facing the viewer (they wait in line facing the counter, which is towards the camera), happy. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
 #### C3 高中生 high-schooler
 **Save as:** `char_cust3.png`　**Aspect:** 1:1
 
 ```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a high-school student in a plain generic uniform (no school emblem), backpack, headphones around the neck. Full body, turned three-quarters to the RIGHT (towards the shop counter), happy, waiting in line. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a high-school student in a plain generic uniform (no school emblem), backpack, headphones around the neck. Full body, front three-quarter view facing the viewer (they wait in line facing the counter, which is towards the camera), happy. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
 #### C4 黑熊遊客 bear tourist
 **Save as:** `char_cust4.png`　**Aspect:** 1:1
 
 ```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a Formosan black bear tourist with a sun hat and a small camera. Full body, turned three-quarters to the RIGHT (towards the shop counter), happy, waiting in line. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a Formosan black bear tourist with a sun hat and a small camera. Full body, front three-quarter view facing the viewer (they wait in line facing the counter, which is towards the camera), happy. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
 #### C5 阿伯 grandpa
 **Save as:** `char_cust5.png`　**Aspect:** 1:1
 
 ```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a grandpa with a flat cap and a walking cane, thumbs up. Full body, turned three-quarters to the RIGHT (towards the shop counter), happy, waiting in line. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a grandpa with a flat cap and a walking cane, thumbs up. Full body, front three-quarter view facing the viewer (they wait in line facing the counter, which is towards the camera), happy. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
 #### C6 石虎 leopard-cat kid
 **Save as:** `char_cust6.png`　**Aspect:** 1:1
 
 ```
-Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a small Formosan leopard cat kid with a yellow school hat and a balloon. Full body, turned three-quarters to the RIGHT (towards the shop counter), happy, waiting in line. Output a transparent PNG with only the character (or object), no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
+Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A customer character for the same game: a small Formosan leopard cat kid with a yellow school hat and a balloon. Full body, front three-quarter view facing the viewer (they wait in line facing the counter, which is towards the camera), happy. Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera of the shop image, so the character can stand inside that scene. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
 ### Icons
@@ -311,16 +293,9 @@ Use the attached style sheet (image 1) as the style reference: match its line wo
 Use the attached style sheet (image 1) as the style reference: match its line wobble, pencil grain, colours and character proportions. A round honey-gold badge with a tiny teacup and a small star in the middle, like a shop-manager pin, thick wobbly outline. Output a transparent PNG with only the badge, no background, no floor, no shadow except a very soft contact shadow; full body visible with a little empty margin on every side; centred in a square 1:1 frame. Style: hand-drawn cute illustration, soft coloured-pencil and gouache texture, warm wobbly ink outlines, storybook feel, cozy and gentle, Taiwanese tea-mountain and bubble-tea-shop theme. Palette: milk-tea beige #F6E7D2, cream #FFF8EE, tea brown #C98A55, dark tea #8A5532, outline brown #3A2516, tapioca black #2B1D14, matcha green #6DBB4F, strawberry pink #FF8FA3, honey gold #FFC83D, sky blue #A8DCEB. Avoid: any text, letters, numbers, logos, brand names, watermarks or signatures; UI elements; photorealism; 3D render look; glossy plastic; heavy gradients; mining imagery such as helmets, pickaxes, mine carts, ore or caves.
 ```
 
-## P2 — key art (start screen, teaser, app icon)
+## P2 — key art (teaser, app icon)
 
-#### K1 Start screen background (edit of your first shop image)
-**Save as:** `key_title.png`　**Aspect:** keep 9:16
-
-Attach your 3/4-view shop image (the one with the tiled roof and pink scooter). It's too detailed to sit behind the game, but it makes a good start screen.
-
-```
-Remove all writing from this image: the letters on the wooden sign above the entrance (keep the bear emblem and the blank board), the writing on the chalkboard, and the writing on the paper menus and screens on the counter. Keep everything else exactly the same: composition, colours, line style and every object. Change nothing else.
-```
+K1 Start screen = **SH1** (the full 9:16 text-free image, saved as `key_title.png`). No separate prompt.
 
 #### K2 Branch teaser — 第二家分店：台中
 **Save as:** `key_branch.png`　**Aspect:** 16:9
@@ -343,6 +318,6 @@ Use the attached style sheet (image 1) as the style reference: match its line wo
 ## Checklist
 | Priority | Files | Count |
 |---|---|---|
-| P0 | ref_cast_sheet, bg_store_t1, bg_prep_t1, bg_stations_t1, char_cashier, char_barista, char_st1–6, prop_st1–6, prop_tray, prop_sealer, prop_cups | 21 images |
-| P1 | bg_store_t2–t4, char_cust1–6, icon_manager | 10 images |
-| P2 | key_title (an edit of your first image), key_branch, app_icon | 3 images |
+| P0 | SH1 (→ key_title + bg_shop_t1), ref_cast_sheet, char_cashier, char_barista, char_st1–6, prop_st1–6 | 16 images |
+| P1 | R2–R4 (→ bg_shop_t2–t4), char_cust1–6, icon_manager | 10 images |
+| P2 | key_branch, app_icon | 2 images |

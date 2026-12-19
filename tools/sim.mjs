@@ -18,23 +18,24 @@ const PROFILES = {
 function act(s, P, log) {
   const next = L.nextUnlock(s);
   if (next && L.canUnlock(s, next) && s.cash >= L.stationCfg(s, next).unlockCost) { L.unlock(s, next); log.push(`${s.elapsed | 0}s unlock ${next.idx}`); return true; }
+  if (!s.delivery && s.cash >= s.cfg.delivery.cost && (s.day > 1 || s.elapsed > 40)) { L.buyDelivery(s); log.push(`${s.elapsed | 0}s deliv D`); return true; }
   const nt = L.nextTier(s);
   if (nt && s.cash >= nt.cost) { L.renovate(s); log.push(`${s.elapsed | 0}s reno ${s.tier}`); return true; }
   if (s.elapsed >= P.mgrAfter || s.day > 1) {
-    for (const st of L.stations(s)) {
-      if (st.manager || !st.unlocked) continue;
+    for (const st of L.tasks(s)) {
+      if (st.manager) continue;
       if (s.cash >= L.stationCfg(s, st).managerCost) { L.hire(s, st); log.push(`${s.elapsed | 0}s hire ${st.id}`); return true; }
     }
   }
-  const tp = L.throughput(s);
-  const target = tp.bottleneck === 'ingr' ? L.bestIngr(s) : s[tp.bottleneck];
-  // 存錢：下一個大目標（開站 / 翻修）已經存到 60% 就先不升級
+  // 升級：工作瓶頸 vs 最划算的飲料，選每元收益高的
+  const opts = [...L.tasks(s), ...s.drinks.filter((d) => d.unlocked)]
+    .map((st) => ({ st, v: L.upgradeValue(s, st) })).sort((x, y) => y.v - x.v);
+  const target = opts[0].st;
   const goal = L.nextGoal(s);
   const saving = goal.type !== 'branch' && s.cash > goal.cost * 0.6;
   if (!saving && s.cash >= L.upgradeCost(s, target)) { L.upgrade(s, target); return true; }
 
-  const order = [s.store, s.prep, ...s.ingr.slice().reverse()];
-  for (const st of order) {
+  for (const st of [s.serve, s.prep, s.order]) {
     if (L.canStart(s, st) && st.idle >= P.react && !(st.manager && st.idle >= s.cfg.manager.delay)) {
       L.tap(s, st, Math.random() < P.p);
       return true;
@@ -58,7 +59,7 @@ function playDay(save, P) {
   const earned = s.earned, targets = s.targets;
   const r = L.settleDay(s, save, P.nightAd);
   return { earned, targets, ...r, log,
-    levels: L.stations(s).filter((x) => x.unlocked).map((x) => `${x.id}:${x.level}${x.manager ? 'M' : ''}`).join(' ') };
+    levels: [...L.tasks(s).map((x) => `${x.id}:${x.level}${x.manager ? 'M' : ''}`), ...s.drinks.filter((d) => d.unlocked).map((d) => `d${d.idx}:${d.level}`), s.delivery ? 'D' : ''].join(' ') };
 }
 
 const N = +process.argv[2] || 100;
@@ -86,9 +87,9 @@ for (const [name, P] of Object.entries(PROFILES)) {
   perDay.forEach((d, i) => {
     const t = L.dayTargets(CONFIG, i + 1);
     const dist = [0, 1, 2, 3].map((k) => (d.st.filter((x) => x === k).length / N * 100) | 0).join('/');
-    console.log(`  day${i + 1} earned p50 ${String(med(d.e) | 0).padStart(9)}  night ${String(med(d.n) | 0).padStart(8)}  targets ${t.join('/')}  stars% 0/1/2/3 ${dist}`);
+    console.log(`  day${i + 1} earned p50 ${String(Math.round(med(d.e))).padStart(9)}  night ${String(Math.round(med(d.n))).padStart(8)}  targets ${t.join('/')}  stars% 0/1/2/3 ${dist}`);
   });
-  console.log('  unlocks by day:', sample.map((d, i) => `d${i + 1}:` + d.log.filter((x) => x.includes('unlock') || x.includes('reno')).map((x) => x.split(' ').slice(1).join('').replace('unlock', 's').replace('reno', 'R')).join('+')).join(' '));
+  console.log('  unlocks by day:', sample.map((d, i) => `d${i + 1}:` + d.log.filter((x) => x.includes('unlock') || x.includes('reno') || x.includes('deliv')).map((x) => x.split(' ').slice(1).join('').replace('unlock', 's').replace('reno', 'R').replace('deliv', '')).join('+')).join(' '));
   console.log('  sample final:', sample[DAYS - 1].levels);
 }
 

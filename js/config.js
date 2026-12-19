@@ -10,15 +10,15 @@ export const CONFIG = {
     // 每天的 1/2/3 星門檻（以「當天營收」計）。來源：tools/sim.mjs 7 天模擬
     // 1★ = 第一次玩的 p25、2★ = 休閒 p50、3★ = 熟練 p70。表格之後每天 ×growth
     targets: {
-      table: [                       // v0.3：由 CALIB=1 node tools/sim.mjs 建議值微調
-        [1200, 2200, 4500],          // 第 1 天
-        [10000, 26000, 42000],       // 第 2 天
-        [28000, 85000, 200000],      // 第 3 天
-        [63000, 280000, 600000],     // 第 4 天
-        [160000, 540000, 1250000],   // 第 5 天
-        [260000, 950000, 2050000],   // 第 6 天
-        [380000, 1350000, 2800000],  // 第 7 天
-        [550000, 1700000, 3600000],  // 第 8 天
+      table: [                       // v0.4：CALIB=1 node tools/sim.mjs 建議值（迭代兩次收斂）
+        [1300, 2600, 6600],          // 第 1 天
+        [14000, 36000, 96000],       // 第 2 天
+        [54000, 180000, 470000],     // 第 3 天
+        [130000, 510000, 1200000],   // 第 4 天
+        [270000, 1200000, 2800000],  // 第 5 天
+        [470000, 2400000, 4400000],  // 第 6 天
+        [600000, 3800000, 6200000],  // 第 7 天
+        [960000, 4800000, 9300000],  // 第 8 天
       ],
       growth: 1.4,
     },
@@ -28,7 +28,7 @@ export const CONFIG = {
 
   // ---- 夜班 Night shift（放置收益）---------------------------
   night: {
-    seconds: 25,            // 打烊後店長顧店幾秒（只有「有店長」的站會動）
+    seconds: 25,            // 打烊後店長顧店幾秒（三個工作都有店長才會賺）
     offlineCapHours: 8,     // 離開遊戲後的離線收益上限
     offlineMinSeconds: 60,  // 離開超過幾秒才算離線收益
   },
@@ -38,7 +38,6 @@ export const CONFIG = {
     zone: 0.26,             // 綠區寬度（0~1）。越小越難
     baseSpeed: 0.55,        // 指針速度（來回次數/秒）Lv1
     speedPerLevel: 0.02,    // 每升一級加快
-    speedPerStation: 0.08,  // 越高級的備料站指針越快（高級飲料要更準）
     maxSpeed: 1.3,
     perfectMult: 2,         // 點中綠區 = 這一輪 ×2
   },
@@ -50,34 +49,44 @@ export const CONFIG = {
 
   // ---- 升級里程碑：到這些等級時產量再 ×mult -----------------
   milestones: [
-    { level: 10, mult: 2 },
-    { level: 25, mult: 2 },
-    { level: 50, mult: 3 },
+    { level: 10, mult: 1.5 },
+    { level: 25, mult: 1.5 },
+    { level: 50, mult: 2 },
   ],
 
-  // ---- 生產鏈：備料站（下）→ 吧台（中）→ 店面（上）---------
-  // 每個備料站 = 菜單上的一款飲料，越後面越貴（對應原作「越深越值錢」）
-  // base: Lv1 每輪產量（以「元」計價）；growth: 每級產量倍率；cost/costGrowth: 升級價格曲線
-  // unlockCost: 開站價格（還要有翻修給的空位）
-  ingredients: [
-    { name: '紅茶', station: '紅茶桶', base: 10,    growth: 1.13, cost: 8,      costGrowth: 1.33, duration: 2.0, unlockCost: 0,        managerCost: 80 },
-    { name: '珍奶', station: '珍珠鍋', base: 50,    growth: 1.13, cost: 60,     costGrowth: 1.33, duration: 2.3, unlockCost: 300,      managerCost: 500 },
-    { name: '鮮奶茶', station: '鮮奶櫃', base: 250,   growth: 1.13, cost: 500,    costGrowth: 1.33, duration: 2.6, unlockCost: 6000,     managerCost: 5000 },
-    { name: '黑糖', station: '黑糖鍋', base: 1250,  growth: 1.13, cost: 4000,   costGrowth: 1.33, duration: 2.9, unlockCost: 90000,    managerCost: 60000 },
-    { name: '芋圓', station: '芋圓蒸籠', base: 6250,  growth: 1.13, cost: 30000,  costGrowth: 1.33, duration: 3.2, unlockCost: 1200000,  managerCost: 800000 },
-    { name: '烏龍', station: '高山烏龍壺', base: 31000, growth: 1.13, cost: 250000, costGrowth: 1.33, duration: 3.5, unlockCost: 15000000, managerCost: 10000000 },
-  ],
-  prep:  { name: '吧台', base: 24, growth: 1.15, cost: 12, costGrowth: 1.32, duration: 2.4, managerCost: 120 },
-  store: { name: '店面', base: 24, growth: 1.15, cost: 12, costGrowth: 1.32, duration: 2.8, managerCost: 120 },
+  // ---- 三個工作（上方店面圖）：接單 → 製作 → 出杯（v0.4）--------
+  // 單位是「杯」：base = Lv1 每輪幾杯；growth = 每級多 base 的幾成（線性）；cost/costGrowth = 升級價格（指數）
+  // 點中綠區這一輪 ×2；店長只會 ×1
+  tasks: {
+    order: { name: '接單', base: 2, growth: 0.15, cost: 20, costGrowth: 1.45, duration: 2.0, managerCost: 60 },
+    prep:  { name: '製作', base: 2, growth: 0.15, cost: 24, costGrowth: 1.45, duration: 2.4, managerCost: 90 },
+    serve: { name: '出杯', base: 2, growth: 0.15, cost: 28, costGrowth: 1.45, duration: 2.6, managerCost: 120 },
+  },
 
-  // ---- 翻修 Renovation（中期目標：店面變大、售價變高、多開備料位）----
-  // slots: 可以開幾個備料站；sellMult: 賣出價格倍率；cost: 翻修價格
+  // ---- 外送：一次買斷的升級。機車自動把做好的飲料送出去（不用點），每杯多收外送費 ----
+  delivery: { name: '外送', cost: 5000, share: 0.6, priceMult: 1.5, duration: 3.0 },
+  //            share：每趟能送「出杯」產能的幾成；priceMult：外送每杯價格倍率
+
+  // ---- 飲料菜單（下方 2×3 格）：升級卡，不生產 ------------------
+  // 每杯售價 = 所有已上架飲料的價格加總（菜單越豐富、客單價越高）
+  // price: Lv1 對每杯售價的貢獻；growth: 每級多幾成（線性）；unlockCost: 上架價格（要有翻修給的空位）
+  drinks: [
+    { name: '紅茶',   price: 10,   growth: 0.12, cost: 30,      costGrowth: 1.45, unlockCost: 0 },
+    { name: '珍奶',   price: 30,   growth: 0.12, cost: 300,     costGrowth: 1.45, unlockCost: 600 },
+    { name: '鮮奶茶', price: 90,   growth: 0.12, cost: 3000,    costGrowth: 1.45, unlockCost: 30000 },
+    { name: '黑糖',   price: 270,  growth: 0.12, cost: 30000,   costGrowth: 1.45, unlockCost: 400000 },
+    { name: '芋圓',   price: 810,  growth: 0.12, cost: 300000,  costGrowth: 1.45, unlockCost: 5000000 },
+    { name: '烏龍',   price: 2430, growth: 0.12, cost: 3000000, costGrowth: 1.45, unlockCost: 60000000 },
+  ],
+
+  // ---- 翻修 Renovation（中期目標：店面變大、售價變高、菜單多幾格）----
+  // slots: 菜單能上架幾款飲料；sellMult: 售價倍率；cost: 翻修價格
   renovation: {
     tiers: [
       { name: '路邊攤', slots: 2, sellMult: 1,   cost: 0 },
-      { name: '小店面', slots: 4, sellMult: 1.25, cost: 10000 },
-      { name: '有座位', slots: 6, sellMult: 1.5,  cost: 800000 },
-      { name: '旗艦店', slots: 6, sellMult: 2,    cost: 8000000 },
+      { name: '小店面', slots: 4, sellMult: 1.25, cost: 15000 },
+      { name: '有座位', slots: 6, sellMult: 1.5,  cost: 2000000 },
+      { name: '旗艦店', slots: 6, sellMult: 2,    cost: 30000000 },
     ],
     branchTeaser: '第二家分店：台中',   // 旗艦店之後：分店系統只做預告（設計文件裡的長期規劃）
   },

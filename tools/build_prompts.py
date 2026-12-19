@@ -26,10 +26,10 @@ SPRITE = ("Output a transparent PNG with only the character (or object), no back
 STAFF = [
     ("char_cashier.png", "阿珠姨", "店面・收銀 / owner",
      "a cheerful Taiwanese auntie in her 50s, short permed hair, round glasses on a beaded chain, floral blouse under a pink apron",
-     "standing behind a counter height, turned three-quarters to the LEFT (towards the customers), handing over a bubble tea cup with both hands, big warm smile"),
+     "standing, front three-quarter view seen slightly from above (high camera, like the shop image), holding a bubble tea cup out with both hands, big warm smile"),
     ("char_barista.png", "小葵", "吧台・搖飲料 / barista",
      "a university-student part-timer, high ponytail, green visor cap, green apron over a white T-shirt, energetic",
-     "facing the viewer, shaking a silver cocktail shaker above her shoulder with both hands, eyes squeezed happily"),
+     "standing, front three-quarter view seen slightly from above (high camera, like the shop image), shaking a silver cocktail shaker above her shoulder with both hands, eyes squeezed happily"),
     ("char_st1.png", "黑皮", "紅茶桶 / black tea",
      "a chubby cute Formosan black bear with a cream V-shaped chest mark, cream apron, small towel around the neck",
      "turned three-quarters to the LEFT, pouring tea from a ladle, focused and proud"),
@@ -64,23 +64,18 @@ PROPS = [
     ("prop_st4.png", "黑糖鍋", "a wide black wok of glossy dark brown-sugar syrup with a few sugar-cane sticks leaning beside it"),
     ("prop_st5.png", "芋圓蒸籠", "a stack of three bamboo steamer baskets, the top one open showing purple, yellow and orange taro balls"),
     ("prop_st6.png", "高山烏龍壺", "an elegant clay teapot and two tiny cups on a wooden tray, a small glazed tea jar behind, a soft golden glow"),
-    ("prop_tray.png", "備料托盤", "a wooden tray holding small bowls of black tea, tapioca pearls and purple taro balls"),
-    ("prop_sealer.png", "封口機", "a cute pink cup-sealing machine with a cup sitting in it"),
-    ("prop_cups.png", "做好的飲料", "two finished sealed bubble tea cups with black pearls and pink straws, side by side"),
 ]
 TIERS = [
-    (1, "路邊攤 street stall",
-     "a tiny night-market-style street stall: a wooden cart counter with a striped pink-and-cream awning, a hanging bulb, plastic stools, "
-     "a small chalkboard with only a teacup doodle"),
+    (1, "路邊攤 street stall", "the original image, text removed"),
     (2, "小店面 small shop",
-     "a small proper shop front: glass sliding door, a pink-and-cream awning, a wooden counter with a window to the street, potted plants by the door, "
-     "a blank hanging sign shaped like a teacup"),
+     "upgrade it to a proper small shop: fresh warm-white plaster walls, a glass display window on the left wall, a new pink-and-cream fabric awning "
+     "at the entrance, polished wooden counter, two more potted plants, warmer lighting"),
     (3, "有座位 shop with seating",
-     "a bigger shop with a few small round tables and chairs visible on the street side, string lights, a wall menu board made only of drink pictures, "
-     "more plants, a bench outside"),
+     "upgrade it to a shop with seating: add two small round café tables with chairs on the entrance floor on the RIGHT side (keep the left side of the "
+     "entrance floor clear for the queue), string lights along the roof beam, a wall menu board made only of drink pictures, a tiled backsplash behind the bar"),
     (4, "旗艦店 flagship store",
-     "a two-storey flagship store with a large window, warm wooden facade, a big glowing teacup-shaped lantern sign (no text), "
-     "a small balcony with plants, a queue barrier rope, festive and premium but still cosy"),
+     "upgrade it to a premium flagship store: rich honey-wood panelling, brass details on the counter and bar, a big glowing teacup-shaped lantern "
+     "hanging at the entrance (no text), a velvet queue rope at the entrance, more lush plants, golden evening light, festive but still cosy"),
 ]
 
 
@@ -96,30 +91,16 @@ def block(title, files, prompt, note="", aspect=""):
     return out
 
 
-# v0.3.1：整店一張圖 → Nano Banana 3 會畫成 3/4 俯視（試過一次），切成三段後透視對不上 UI。
-# 改成每一區一張「正側面」背景，寬高比直接對上遊戲裡那一區。
-FLAT = ("Flat 2D side elevation: the camera is at eye level looking straight at the scene, like a stage set or a side-scrolling game background. "
-        "No top-down view, no isometric angle, no visible depth of the floor: the floor is only a thin straight strip along the bottom edge. ")
-CALM_TOP = ("Keep the upper third of the image calm and low-detail (plain sky, awning or wall), because the game puts labels and a timing bar there. "
-            "Keep the right 15% calm too, because a button sits there. ")
-EMPTY = "The scene is EMPTY: no people, no animals, no cups or drinks; characters and props are added later as separate images. All signs and boards are blank. "
-
-ZONES = [
-    ("Z1", "店面 storefront — tier 1 路邊攤", "bg_store_t1.png", "21:9 (16:9 if 21:9 is not offered)",
-     "The street side of a tiny night-market-style bubble tea stall. LEFT 40%: empty street pavement where a queue of customers will stand. "
-     "CENTRE-RIGHT: a wooden cart counter at waist height with a striped pink-and-cream awning above it and a hanging bulb, a blank chalkboard leaning on the cart. "
-     "Behind the counter, a glimpse of a simple wooden back wall. Daytime, soft warm light."),
-    ("Z2", "吧台 drink bar", "bg_prep_t1.png", "21:9 (16:9 if 21:9 is not offered)",
-     "The inside of the shop behind the bar: a long wooden counter runs across the whole width along the bottom of the image. "
-     "Behind it, a warm back wall with one small window and a single shelf at mid-height holding a few silver tea dispensers and jars. "
-     "LEFT 20% of the counter: clear space (an ingredient tray will sit there). MIDDLE: clear counter space (the barista stands here). "
-     "Just right of the middle: a clear spot (a cup-sealing machine will sit there)."),
-    ("Z3", "備料區 prep-area wall", "bg_stations_t1.png", "1:1",
-     "The back-kitchen wall seen straight on: warm cream tiles, a few simple shelves with glass jars, baskets of tea leaves and sacks of tapioca, "
-     "evenly spread and low-contrast with no focal point, because six UI cards will sit on top of it. Soft even light."),
-]
-TIER_EDIT = ("Edit this storefront into the next renovation level: {desc}. Keep exactly the same camera, flat side view, horizon line, "
-             "the empty pavement on the left, the counter position, the calm upper third and the calm right edge. No people, no text. Change nothing else.")
+# v0.4：上半部直接用你的 3/4 俯視店面圖（裁切後 900×840）。遊戲把「接單 / 製作 / 出杯 / 外送 / 翻修」按鈕
+# 放在圖上固定的位置（js/scene.js 的 SPOTS），所以每一張翻修圖都必須是「同一張圖的編輯」，構圖不能動。
+REF_SHOP = "Use the attached shop image (image 1) as the base."
+KEEP_LAYOUT = ("Keep exactly the same camera angle, framing and layout: the tiled roof edge at the top, the entrance and floor in the upper part, "
+               "the long order counter across the middle with two registers (left and right), the stools on the right, the drink bar along the bottom "
+               "with blenders on the left, tea urns on the right and the sink in the bottom-right corner, the pink scooter at the top right. "
+               "Every object stays in the same place and at the same size. No people, no animals, no text. Change nothing else.")
+SHOP_SPRITE = ("Output a transparent PNG with only the character, no background, no floor, only a very soft contact shadow; full body visible with a "
+               "little empty margin on every side; centred in a square 1:1 frame. Seen from slightly above, matching the high three-quarter camera "
+               "of the shop image, so the character can stand inside that scene.")
 
 
 def build():
@@ -131,17 +112,34 @@ def build():
 
 ## 0. How to use
 
+### What the game screen is now (v0.4)
+```
+┌──────────────────────────────┐
+│ HUD (game UI, not art)        │
+├──────────────────────────────┤
+│ TOP ≈55%  YOUR SHOP IMAGE      │  bg_shop_t1.png = your 3/4-view shop, cropped
+│   [接單] chip  ← entrance      │  from under the roof edge to the bottom of the bar.
+│        customers queue         │  The game puts buttons on fixed spots:
+│   cashier · counter · [出杯]   │   接單 top-left · 出杯 right · 製作 bottom-middle
+│   barista · bar · [製作]       │   外送 on the scooter · 翻修 top-right
+├──────────────────────────────┤
+│ BOTTOM  飲料菜單 drinks menu   │  2 × 3 upgrade cards (game UI); each card shows a
+│  [紅茶] [珍奶] [鮮奶茶]        │  small prop + the drink's staff character
+│  [黑糖] [芋圓] [烏龍]          │
+└──────────────────────────────┘
+```
+
 ### Workflow: consistency comes from reference images
-1. **#1 Style & cast sheet**: generate until you like it. It is **image 1** for every later prompt; attach it every time.
-2. **Z1–Z3 zone backgrounds**: one flat side-view image per zone (storefront, bar, prep wall).
-   One whole-shop image was tried: Nano Banana drew it as a 3/4 top-down view, which doesn't line up with the game's flat zones.
-3. **R2–R4 renovations**: *edit* the previous storefront (attach it), one change per run, so the counter stays in the same place.
-4. **Characters and props**: one prompt per image, always with the cast sheet attached.
+1. **SH1 — text-free shop** (most important): remove the writing from your shop image. That one image becomes the start screen *and* the game's shop.
+2. **R2–R4 renovations**: *edits of SH1*, one per tier. The layout must not move, because the buttons sit on fixed spots.
+3. **#1 Cast sheet**: the reference for every character. Attach it as image 1 each time.
+4. **Characters and props**: one prompt per image. Staff and customers are drawn slightly from above, so they fit inside the shop image.
 5. One change per edit. If something drifts, say what to keep: "Keep everything else identical."
 
-### Resizing (done by the tool, not by hand)
+### Getting images into the game (done by the tool, not by hand)
 ```bash
-python3 tools/assets.py shrink      # backgrounds → 1080 wide, characters/props → 512px, compressed
+python3 tools/assets.py shop SH1.png 1    # crop the 9:16 shop image → assets/bg_shop_t1.png (R2 → 2, R3 → 3, R4 → 4)
+python3 tools/assets.py shrink            # characters/props → 512px, compressed
 ```
 Needs Python + Pillow (`pip install pillow`). Or send me the images and I'll run it.
 
@@ -152,32 +150,14 @@ change the prompt to "plain solid white background", then use a background remov
 ### Aspect ratios
 | Asset | Ask for | Used in game as |
 |---|---|---|
-| Storefront, bar (Z1, Z2, R2–R4) | 21:9 (or 16:9) | full width of the zone, cropped to fit |
-| Prep wall (Z3) | 1:1 | behind the six cards |
+| Shop SH1, R2–R4 | keep 9:16 (same as your image) | cropped to the top half of the game; full image = start screen |
 | Characters, props, icons | 1:1 | 512×512 or smaller |
-| Start screen (K1) | 9:16 | full-screen background |
 | Branch teaser (K2) | 16:9 | banner in the renovation pop-up |
 
 ### Text
 No text in any image. The game draws all text, and signs stay blank or show a teacup doodle.
 This also avoids looking like any real tea brand (a red line in the brief).
-
-## Screen layout (what the zone images must match)
-
-```
-┌──────────────────────────────┐
-│ HUD (game UI, not art)        │
-├──────────────────────────────┤
-│ TOP 25%  店面 storefront       │  customers (left) → counter + cashier (right)
-├──────────────────────────────┤
-│ MIDDLE 25%  吧台 drink bar     │  tray → barista shakes → sealer
-├──────────────────────────────┤
-│ BOTTOM 50%  備料區 prep area   │  2 rows × 3 alcoves; each alcove holds one
-│  [紅茶] [珍奶] [鮮奶茶]        │  drink station (prop + worker drawn on top
-│  [黑糖] [芋圓] [烏龍]          │  by the game, inside UI cards)
-└──────────────────────────────┘
-Upper third of each zone = calm (labels, timing bar, buttons sit there).
-```
+**Your current image has writing on it** (the sign, the ORDER board, the MENU card). It's fine for testing, but SH1 must replace it before anything goes public.
 
 ## Cast（員工）
 
@@ -202,44 +182,46 @@ Customers: 4 humans + 2 animals (see C1–C6). **Later (not in this build):** fl
         "Even, soft lighting; consistent line weight across every figure."), aspect="16:9",
         note="Re-roll until all eight feel like one family. This image is the anchor; everything else copies it."))
 
-    md.append("### Zone backgrounds (opaque, one per zone)\n\n")
-    for zid, title, f, aspect, desc in ZONES:
-        md.append(block(f"{zid} {title}", f"`{f}`", p(REF_STYLE, FLAT, desc, CALM_TOP if zid != "Z3" else "", EMPTY), aspect=aspect))
-
-    md.append("### Characters (transparent)\n\n")
+    md.append("### Shop image (opaque)\n\n")
+    md.append(block("SH1 Text-free shop — tier 1 路邊攤 (edit of your shop image)", "`key_title.png` (full) → `bg_shop_t1.png` (via `tools/assets.py shop`)",
+        "Remove all writing from this image: the letters on the wooden sign above the entrance (keep the bear emblem and a blank board), "
+        "the writing on the ORDER chalkboard (leave a teacup doodle), and the writing on the paper menu, the MENU stand and the register screens on the counter "
+        "(leave simple drink pictures or blank). Keep everything else exactly the same: composition, colours, line style, lighting and every object. "
+        "No people, no animals. Change nothing else.", aspect="keep 9:16",
+        note="Attach your 3/4-view shop image (tiled roof, pink scooter) as image 1. If it redraws the whole scene, run it again with only the sign, then only the counter."))
+    md.append("### Characters (transparent): S1–S2 stand in the shop image, S3–S8 sit on the drink cards\n\n")
     for i, (f, name, job, desc, pose) in enumerate(STAFF):
+        sprite = SHOP_SPRITE if i < 2 else SPRITE
+        where = "Stands inside the shop image." if i < 2 else "Sits on a drink upgrade card next to its prop."
         md.append(block(f"S{i + 1} {name} — {job}", f"`{f}`", p(
-            REF_CAST, f"Draw {name} from the cast sheet: {desc}. Pose: {pose}.", SPRITE), aspect="1:1"))
+            REF_CAST, f"Draw {name} from the cast sheet: {desc}. Pose: {pose}.", sprite), aspect="1:1", note=where))
 
-    md.append("### Station props (transparent)\n\n")
+    md.append("### Drink-card props (transparent)\n\n")
     for i, (f, name, desc) in enumerate(PROPS):
         md.append(block(f"P{i + 1} {name}", f"`{f}`", p(
             REF_STYLE, f"A single game prop: {desc}. Side view, slightly from the front, sitting on an invisible floor.", SPRITE.replace("character (or object)", "object")),
             aspect="1:1"))
 
     md.append("## P1 — renovations (the mid-term goal you can see)\n\n")
-    md.append("Only the storefront changes per tier. The bar and the prep wall keep their tier-1 images, and the game falls back automatically.\n\n")
+    md.append("Each tier is an **edit of the previous tier's 9:16 image**, so the layout never moves. Missing tiers fall back to the one below automatically.\n\n")
     for n, label, desc in TIERS[1:]:
-        md.append(block(f"R{n} Storefront — tier {n} {label}", f"`bg_store_t{n}.png`", p(REF_STYLE.replace("(image 1)", "(image 2)"), TIER_EDIT.format(desc=desc)),
-            aspect="same as Z1", note=f"Attach the **tier {n - 1} storefront** as image 1 and the cast sheet as image 2."))
+        md.append(block(f"R{n} Shop — tier {n} {label}", f"`master_t{n}.png` → `bg_shop_t{n}.png` (`tools/assets.py shop master_t{n}.png {n}`)",
+            p(REF_SHOP, f"Renovate this bubble tea shop to the next level: {desc}.", KEEP_LAYOUT),
+            aspect="keep 9:16", note=f"Attach the **tier {n - 1} image** ({'SH1' if n == 2 else f'R{n - 1}'}) as image 1. Check the counter, bar and scooter didn't move; if they did, re-roll."))
 
     md.append("### Customers (transparent)\n\n")
     for i, (f, label, desc) in enumerate(CUSTOMERS):
         md.append(block(f"C{i + 1} {label}", f"`{f}`", p(
-            REF_STYLE, f"A customer character for the same game: {desc}. Full body, turned three-quarters to the RIGHT (towards the shop counter), "
-            "happy, waiting in line.", SPRITE), aspect="1:1"))
+            REF_STYLE, f"A customer character for the same game: {desc}. Full body, front three-quarter view facing the viewer (they wait in line "
+            "facing the counter, which is towards the camera), happy.", SHOP_SPRITE), aspect="1:1"))
 
     md.append("### Icons\n\n")
     md.append(block("I1 Manager badge", "`icon_manager.png`", p(
         REF_STYLE, "A round honey-gold badge with a tiny teacup and a small star in the middle, like a shop-manager pin, thick wobbly outline.",
         SPRITE.replace("character (or object)", "badge")), aspect="1:1"))
 
-    md.append("## P2 — key art (start screen, teaser, app icon)\n\n")
-    md.append(block("K1 Start screen background (edit of your first shop image)", "`key_title.png`",
-        "Remove all writing from this image: the letters on the wooden sign above the entrance (keep the bear emblem and the blank board), "
-        "the writing on the chalkboard, and the writing on the paper menus and screens on the counter. Keep everything else exactly the same: "
-        "composition, colours, line style and every object. Change nothing else.", aspect="keep 9:16",
-        note="Attach your 3/4-view shop image (the one with the tiled roof and pink scooter). It's too detailed to sit behind the game, but it makes a good start screen."))
+    md.append("## P2 — key art (teaser, app icon)\n\n")
+    md.append("K1 Start screen = **SH1** (the full 9:16 text-free image, saved as `key_title.png`). No separate prompt.\n\n")
     md.append(block("K2 Branch teaser — 第二家分店：台中", "`key_branch.png`", p(
         REF_STYLE,
         "A wide banner illustration: a brand-new bubble tea shop on a sunny Taichung street, still wrapped with a big pink ribbon and bow for its grand opening, "
@@ -256,9 +238,9 @@ Customers: 4 humans + 2 animals (see C1–C6). **Later (not in this build):** fl
 ## Checklist
 | Priority | Files | Count |
 |---|---|---|
-| P0 | ref_cast_sheet, bg_store_t1, bg_prep_t1, bg_stations_t1, char_cashier, char_barista, char_st1–6, prop_st1–6, prop_tray, prop_sealer, prop_cups | 21 images |
-| P1 | bg_store_t2–t4, char_cust1–6, icon_manager | 10 images |
-| P2 | key_title (an edit of your first image), key_branch, app_icon | 3 images |
+| P0 | SH1 (→ key_title + bg_shop_t1), ref_cast_sheet, char_cashier, char_barista, char_st1–6, prop_st1–6 | 16 images |
+| P1 | R2–R4 (→ bg_shop_t2–t4), char_cust1–6, icon_manager | 10 images |
+| P2 | key_branch, app_icon | 2 images |
 """)
     Path(__file__).resolve().parent.parent.joinpath("docs/art-prompts.md").write_text("".join(md), encoding="utf-8")
     print("wrote docs/art-prompts.md")

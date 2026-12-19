@@ -4,7 +4,7 @@
 // ============================================================
 import { CONFIG } from './config.js';
 import * as L from './logic.js';
-import { buildScene, renderScene, applyTierArt, serveCustomer, floatText, shake, els, fmt } from './scene.js';
+import { buildScene, renderScene, applyTierArt, serveCustomer, floatText, shake, els, fmt, fmtCups, layoutShop } from './scene.js';
 import { showAd } from './ads.js';
 import { sfx, initAudio, toggleMute } from './audio.js';
 import { track } from './track.js';
@@ -105,7 +105,7 @@ const handlers = {
     if (!r.ok) {
       if (r.reason === 'busy') return;   // 正在做，不打擾
       shake(id); sfx.deny();
-      if (r.reason === 'empty') floatText(id, st.kind === 'prep' ? '沒有食材' : '沒有飲料', 'good');
+      if (r.reason === 'empty') floatText(id, id === 'prep' ? '還沒有單' : '還沒做好', 'good');
       return;
     }
     tappedIds.add(id);
@@ -114,21 +114,27 @@ const handlers = {
   openSheet(id) { initAudio(); if (modal) return; openSheet(id); },
   unlock(id) {
     initAudio(); if (modal) return;
-    const g = L.byId(S, id);
-    if (!L.unlock(S, g)) { sfx.deny(); return; }
+    const d = L.byId(S, id);
+    if (!L.unlock(S, d)) { sfx.deny(); shake(id); return; }
     track('unlock', { id, day: S.day });
   },
   renovate() { initAudio(); if (modal) return; openReno(); },
+  // 外送：一次買斷，之後機車自動把一部分飲料用 ×1.5 價格送出去
+  buyDelivery() {
+    initAudio(); if (modal || !S || S.over) return;
+    if (!L.buyDelivery(S)) { sfx.deny(); shake('delivery'); return; }
+    track('buy_delivery', { day: S.day, t: Math.round(S.elapsed) });
+  },
 };
 
 // ============================================================
-// 升級面板：點 ⬆ 打開。點備料站 → 面板在上半；點吧台/店面 → 面板在下半
+// 升級面板：點 ⬆ 打開。工作（店面圖上）→ 面板蓋住下面的菜單；飲料（菜單）→ 面板蓋住上面的店
 // ============================================================
 let sheetId = null;
 function openSheet(id) {
   sheetId = id;
   const sh = $('sheet');
-  const top = id.startsWith('ingr');
+  const top = id.startsWith('drink');
   sh.classList.toggle('at-top', top);
   sh.style.top = top ? $('scene').offsetTop + 'px' : '';
   sh.classList.remove('hidden');
@@ -148,15 +154,16 @@ function renderSheet() {
   if (!sheetId) return;
   const st = L.byId(S, sheetId);
   const c = L.stationCfg(S, st);
-  const amt = L.amountPerCycle(S, st);
-  setSh('sh-name', st.kind === 'ingr' ? `${c.station}・${c.name}` : c.name);
+  const drink = st.kind === 'drink';
+  const amt = L.amountPerCycle(S, st), nxt = L.amountPerCycle(S, st, st.level + 1);
+  setSh('sh-name', drink ? `飲料・${c.name}` : c.name);
   setSh('sh-lv', 'Lv' + st.level);
-  setSh('sh-amt', `${fmt(amt)} → <b>${fmt(L.amountPerCycle(S, st, st.level + 1))}</b>/輪`);
+  setSh('sh-amt', drink ? `每杯 +${fmt(amt)} → <b>+${fmt(nxt)}</b> 元` : `${fmtCups(amt)} → <b>${fmtCups(nxt)}</b> 杯/輪`);
   const ms = L.nextMilestone(CONFIG, st.level);
   if (ms) {
     const prev = [...CONFIG.milestones].reverse().find((m) => m.level <= st.level)?.level || 1;
     $('sh-ms-fill').style.width = ((st.level - prev) / (ms.level - prev) * 100) + '%';
-    setSh('sh-ms-text', `Lv${ms.level} 產量 ×${ms.mult}（還差 ${ms.level - st.level} 級）`);
+    setSh('sh-ms-text', `Lv${ms.level} ${drink ? '售價' : '產量'} ×${ms.mult}（還差 ${ms.level - st.level} 級）`);
   } else {
     $('sh-ms-fill').style.width = '100%';
     setSh('sh-ms-text', '所有里程碑都達成了！');
@@ -166,6 +173,12 @@ function renderSheet() {
   setSh('sh-up10', `升級 ×10<b>${fmt(c10)}</b>`);
   $('sh-up1').classList.toggle('no', S.cash < c1);
   $('sh-up10').classList.toggle('no', S.cash < c10);
+  if (drink) {   // 飲料不用店長：升級只決定售價
+    $('sh-hire').classList.add('hidden');
+    $('sh-mgr-on').classList.add('hidden');
+    setSh('sh-note', '菜單上每一種飲料的加價加起來＝每杯售價。三個工作都會變賺！');
+    return;
+  }
   $('sh-hire').classList.toggle('hidden', st.manager);
   $('sh-mgr-on').classList.toggle('hidden', !st.manager);
   setSh('sh-hire', `請店長<b>${fmt(c.managerCost)}</b>`);
@@ -187,7 +200,7 @@ $('sh-hire').addEventListener('click', () => {
   initAudio();
   if (!sheetId || modal) return;
   const st = L.byId(S, sheetId);
-  if (!L.hire(S, st)) { sfx.deny(); return; }
+  if (st.kind === 'drink' || !L.hire(S, st)) { sfx.deny(); return; }
   track('hire', { id: sheetId, day: S.day });
 });
 $('sh-close').addEventListener('click', closeSheet);
@@ -201,11 +214,11 @@ function openReno() {
   const list = $('reno-list'), go = $('btn-reno-go');
   if (nt) {
     const n = S.tier + 2;
-    $('reno-art').style.background = `url(assets/bg_store_t${n}.png) center/cover no-repeat, linear-gradient(#CFE9F1 0 58%, #E9D6BE 58%)`;
+    $('reno-art').style.background = `url(assets/bg_shop_t${n}.png) center/cover no-repeat, url(assets/bg_shop_t${n - 1}.png) center/cover no-repeat, linear-gradient(#CFE9F1 0 35%, #E9D6BE 35%)`;
     $('reno-title').textContent = `翻修成「${nt.name}」`;
     list.innerHTML = `<li>每杯售價 <b>×${nt.sellMult}</b>（現在 ×${cur.sellMult}）</li>`
-      + (nt.slots > cur.slots ? `<li>備料空位 ${cur.slots} → <b>${nt.slots}</b>：可以開新飲料</li>` : '')
-      + '<li>店面換新裝潢，等級和店長都保留</li>';
+      + (nt.slots > cur.slots ? `<li>菜單空位 ${cur.slots} → <b>${nt.slots}</b>：可以上架新飲料</li>` : '')
+      + '<li>店面換新裝潢，等級、店長、外送都保留</li>';
     go.innerHTML = `翻修 ${fmt(nt.cost)}`;
     go.classList.toggle('no', S.cash < nt.cost);
     go.classList.remove('hidden');
@@ -221,7 +234,7 @@ function openReno() {
   $('reno').classList.remove('hidden');
 }
 $('btn-reno-go').addEventListener('click', () => {
-  if (!L.renovate(S)) { sfx.deny(); shake('store'); return; }
+  if (!L.renovate(S)) { sfx.deny(); return; }
   track('renovate', { tier: S.tier, day: S.day });
   $('reno').classList.add('hidden');
   resume();
@@ -242,6 +255,7 @@ function startDay() {
   $('scene').classList.remove('night');
   tut = !save.tutorialDone || params.has('tutorial') ? { i: 0, shownFor: 0 } : null;
   showScreen('game');
+  layoutShop();   // 畫面顯示後才量得到高度
   modal = false;
   last = performance.now();
   if (params.has('debug')) window.__game = { get S() { return S; }, get save() { return save; }, L, CONFIG, els };
@@ -253,23 +267,25 @@ function drainFx() {
   while (S.fx.length) {
     const f = S.fx.shift();
     switch (f.type) {
-      case 'perfect': floatText(f.id, f.id.startsWith('ingr') ? '×2!' : 'PERFECT ×2', 'perfect', 50, f.id.startsWith('ingr') ? 55 : 45); sfx.perfect(); vibrate(15); break;
-      case 'good': floatText(f.id, f.id.startsWith('ingr') ? '×1' : '普通 ×1', 'good', 50, f.id.startsWith('ingr') ? 55 : 45); sfx.good(); break;
+      case 'perfect': floatText(f.id, 'PERFECT ×2', 'perfect', 50, 50); sfx.perfect(); vibrate(15); break;
+      case 'good': floatText(f.id, '×1', 'good', 50, 50); sfx.good(); break;
       case 'cash': {
-        if (f.id === 'store') { floatText(f.id, '+' + fmt(f.v), 'cash', 22, 40); serveCustomer(); }
+        if (f.id === 'serve') { floatText('serve', '+' + fmt(f.v), 'cash', 50, 10); serveCustomer(); }
+        else if (f.id === 'delivery') floatText('delivery', '+' + fmt(f.v), 'cash', 50, 10);
         const now = performance.now();
         if (now - lastCashSfx > 120) { sfx.cash(); lastCashSfx = now; }
         const c = $('cash').parentElement; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
         break;
       }
       case 'upgrade':
-        if (f.milestone) { floatText(f.id, '里程碑！產量加倍', 'big'); sfx.big(); vibrate(30); } else sfx.upgrade();
+        if (f.milestone) { floatText(f.id, '里程碑！', 'big'); sfx.big(); vibrate(30); } else sfx.upgrade();
         break;
-      case 'hire': floatText(f.id, f.id.startsWith('ingr') ? '店長！' : '店長上工！', 'big'); sfx.big(); break;
-      case 'unlock': floatText(f.id, '開張！', 'big'); sfx.big(); vibrate(30); break;
+      case 'hire': floatText(f.id, '店長上工！', 'big'); sfx.big(); break;
+      case 'unlock': floatText(f.id, '上架！', 'big'); sfx.big(); vibrate(30); break;
+      case 'delivery': floatText('delivery', '外送開跑！', 'big'); sfx.big(); vibrate(30); break;
       case 'renovate':
         applyTierArt(S);
-        floatText('store', `翻修完成：${L.tierCfg(S).name}！`, 'big');
+        floatText('shopFx', `翻修完成：${L.tierCfg(S).name}！`, 'big');
         sfx.big(); vibrate(40);
         for (let i = 0; i < 3; i++) setTimeout(() => sfx.star(i), 150 * i);
         break;
@@ -300,21 +316,24 @@ function renderHud() {
 // ============================================================
 // 新手引導（只在第一次玩的第 1 天）
 // ============================================================
-const bnId = () => { const b = L.throughput(S).bottleneck; return b === 'ingr' ? L.bestIngr(S).id : b; };
+const bnId = () => L.throughput(S).bottleneck;
 const sheetOn = (id) => sheetId && (!id || sheetId === id);
 const TUT = [
-  { el: () => els.ingr0.gauge, text: () => '指針進<b style="color:#8ED16F">綠區</b>時點「紅茶」<br>產量 ×2！',
-    when: () => true, done: () => tappedIds.has('ingr0') },
-  { el: () => els.prep.gauge, text: () => '備料好了！點吧台搖成飲料',
-    when: () => L.ingrStock(S) > 0, done: () => tappedIds.has('prep') },
-  { el: () => els.store.gauge, text: () => '點店面，賣給客人才賺錢！',
-    when: () => S.prep.buffer > 0, done: () => tappedIds.has('store') },
+  { el: () => els.order.gauge, text: () => '指針進<b style="color:#8ED16F">綠區</b>時點「接單」<br>效率 ×2！',
+    when: () => true, done: () => tappedIds.has('order') },
+  { el: () => els.prep.gauge, text: () => '有單了！點「製作」搖飲料',
+    when: () => S.order.buffer >= 1, done: () => tappedIds.has('prep') },
+  { el: () => els.serve.gauge, text: () => '點「出杯」交給客人，才會賺錢！',
+    when: () => S.prep.buffer >= 1, done: () => tappedIds.has('serve') },
   { el: () => (sheetOn() ? $('sh-up1') : els[bnId()].up),
-    text: () => (sheetOn() ? '點「升級」！' : '有錢了！點標著<b>「瓶頸」</b>那站的 ⬆'),
+    text: () => (sheetOn() ? '點「升級」！' : '有錢了！升級標著<b>「瓶頸」</b>的工作'),
     when: () => S.cash >= L.upgradeCost(S, L.byId(S, bnId())), done: () => S.stats.upgrades > 0 },
-  { el: () => (sheetOn() ? $('sh-hire') : els.ingr0.up),
-    text: () => (sheetOn() ? '請店長：你沒空時自動做（只有 ×1）<br>打烊後還會顧夜班！' : '點 ⬆ 也可以請店長'),
-    when: () => S.cash >= CONFIG.ingredients[0].managerCost, done: () => S.stats.managers > 0, timeout: 10 },
+  { el: () => (sheetOn('drink0') ? $('sh-up1') : els.drink0.up),
+    text: () => (sheetOn('drink0') ? '飲料升級＝每杯賣更貴' : '下面是飲料菜單：升級飲料，每杯多賺'),
+    when: () => S.cash >= L.upgradeCost(S, S.drinks[0]), done: () => S.drinks[0].level > 1 || S.stats.upgrades > 2, timeout: 12 },
+  { el: () => (sheetOn() && !sheetOn('drink0') ? $('sh-hire') : els.order.up),
+    text: () => (sheetOn() && !sheetOn('drink0') ? '請店長：你沒空時自動做（只有 ×1）<br>打烊後還會顧夜班！' : '點工作的 ⬆ 可以請店長'),
+    when: () => S.cash >= CONFIG.tasks.order.managerCost, done: () => S.stats.managers > 0, timeout: 10 },
 ];
 let tut = null;
 function updateTutorial(dt) {
@@ -459,17 +478,17 @@ function endDay() {
   if (settled.night > 0) track('ad_offer', { placement: 'night', day, amount: settled.night });
 
   // 提示：依玩家這一天的狀況挑一句
-  const managedAll = S.ingr.filter((g) => g.unlocked).every((g) => g.manager) && S.prep.manager && S.store.manager;
+  const managedAll = L.tasks(S).every((t) => t.manager);
   const goal = L.nextGoal(S);
   let tip;
   if (pr < 40) tip = '提示：等指針進<b>綠區</b>再點，產量直接 ×2。店長只會 ×1！';
   else if (!managedAll) tip = '提示：每一站<b>都請店長</b>，晚上才會有完整的夜班收入。';
-  else if (goal.type !== 'branch' && save.cash >= goal.cost * 0.5) tip = `提示：快存到了！${goal.type === 'unlock' ? `開「${goal.name}」` : `翻修成「${goal.name}」`}收入會大跳。`;
-  else tip = '提示：升級標著<b>「瓶頸」</b>的那一站，整條產線才會變快。';
+  else if (goal.type !== 'branch' && save.cash >= goal.cost * 0.5) tip = `提示：快存到了！${goalText(goal)}收入會大跳。`;
+  else if (S.drinks[0].level < 5) tip = '提示：下面的<b>飲料菜單</b>也能升級，每杯賣更貴。';
+  else tip = '提示：升級標著<b>「瓶頸」</b>的工作，整條流程才會變快。';
   $('res-tip').innerHTML = tip;
-  $('res-next').textContent = goal.type === 'unlock' ? `下一個目標：開新飲料「${goal.name}」（${fmt(goal.cost)}）`
-    : goal.type === 'renovate' ? `下一個目標：翻修成「${goal.name}」（${fmt(goal.cost)}）`
-      : `下一個目標：${goal.name}（即將開幕）`;
+  $('res-next').textContent = goal.type === 'branch' ? `下一個目標：${goal.name}（即將開幕）`
+    : `下一個目標：${goalText(goal)}（${fmt(goal.cost)}）`;
   $('btn-next').textContent = `開店 · 第 ${save.day} 天`;
 
   $('scene').classList.add('night');
@@ -477,9 +496,13 @@ function endDay() {
   for (let i = 0; i < settled.stars; i++) sfx.star(i);
   track('day_end', {
     day, earned: Math.round(S.earned), stars: settled.stars, perfectRate: pr,
-    stations: S.ingr.filter((g) => g.unlocked).length, tier: S.tier, managers: S.stats.managers,
+    drinks: S.drinks.filter((d) => d.unlocked).length, tier: S.tier, delivery: S.delivery, managers: S.stats.managers,
     upgrades: S.stats.upgrades, ads: S.stats.ads, rescued: S.rescueUsed, seconds: Math.round(S.elapsed),
   });
+}
+
+function goalText(g) {
+  return g.type === 'unlock' ? `上架新飲料「${g.name}」` : g.type === 'delivery' ? '買機車開始「外送」' : `翻修成「${g.name}」`;
 }
 
 // 獎勵影片 3：夜班收益 ×2

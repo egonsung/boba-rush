@@ -2,9 +2,9 @@
 """
 tools/assets.py — 美術素材處理（需要 Pillow：pip install pillow）
 
-  python3 tools/assets.py slice master_tier1.png 1
-      把一張 9:16 的整店剖面圖切成遊戲用的三張背景：
-      上 25% → assets/bg_store_t1.png、中 25% → assets/bg_prep_t1.png、下 50% → assets/bg_stations_t1.png
+  python3 tools/assets.py shop master_tier1.png 1
+      把一張 9:16 的 3/4 俯視店面圖裁成遊戲上半部用的 assets/bg_shop_t1.png（900×840）。
+      裁切範圍固定（屋簷下 → 吧台底），所以每個翻修等級的圖構圖要一樣，遊戲裡的按鈕位置才對得上。
 
   python3 tools/assets.py shrink
       assets/ 裡超過 512px 的角色、道具、圖示縮到 512px（背景 bg_* 縮到寬 1080），並壓縮 PNG
@@ -14,7 +14,9 @@ from pathlib import Path
 from PIL import Image
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
-ZONES = [("store", 0.00, 0.25), ("prep", 0.25, 0.50), ("stations", 0.50, 1.00)]   # 跟 css .scene 的 25fr 25fr 50fr 一致
+# 店面裁切（佔原圖寬高的比例）：從第一張圖（1125×2000）量出來的 (0, 230, 1125, 1280)
+SHOP_CROP = (0.0, 230 / 2000, 1.0, 1280 / 2000)
+SHOP_SIZE = (900, 840)   # 跟 js/scene.js 的 SHOP_ASPECT 一致
 BG_WIDTH = 1080
 SPRITE_MAX = 512
 
@@ -24,16 +26,14 @@ def save(img, path):
     print(f"  {path.name:28s} {img.width}×{img.height}  {path.stat().st_size // 1024} KB")
 
 
-def slice_master(src, tier):
+def crop_shop(src, tier):
     img = Image.open(src).convert("RGB")
-    if img.width != BG_WIDTH:
-        img = img.resize((BG_WIDTH, round(img.height * BG_WIDTH / img.width)), Image.LANCZOS)
-    h = img.height
-    ratio = h / img.width
+    ratio = img.height / img.width
     if abs(ratio - 16 / 9) > 0.08:
-        print(f"  note: image ratio is 1:{ratio:.2f}, expected 9:16 (1:1.78). Zones are cut by percentage anyway.")
-    for zone, a, b in ZONES:
-        save(img.crop((0, round(h * a), img.width, round(h * b))), ASSETS / f"bg_{zone}_t{tier}.png")
+        print(f"  note: image ratio is 1:{ratio:.2f}, expected 9:16 (1:1.78). The crop may miss the counter; check the result.")
+    w, h = img.size
+    box = (round(w * SHOP_CROP[0]), round(h * SHOP_CROP[1]), round(w * SHOP_CROP[2]), round(h * SHOP_CROP[3]))
+    save(img.crop(box).resize(SHOP_SIZE, Image.LANCZOS), ASSETS / f"bg_shop_t{tier}.png")
 
 
 def shrink():
@@ -47,8 +47,8 @@ def shrink():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) >= 4 and sys.argv[1] == "slice":
-        slice_master(sys.argv[2], int(sys.argv[3]))
+    if len(sys.argv) >= 4 and sys.argv[1] == "shop":
+        crop_shop(sys.argv[2], int(sys.argv[3]))
     elif len(sys.argv) >= 2 and sys.argv[1] == "shrink":
         shrink()
     else:

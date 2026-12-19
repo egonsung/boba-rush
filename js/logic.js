@@ -2,56 +2,66 @@
 // logic.js — 純遊戲邏輯（不碰 DOM）。main.js 與 tools/sim.mjs 共用。
 // Pure game model: save data, one business day (state + step), player actions.
 //
-// 生產鏈：備料站 ingr（下，2×3 格，每站一款飲料）→ 吧台 prep（中）→ 店面 store（上，賣出換錢）
-// 翻修 tier：決定能開幾個備料站、賣出價格倍率
-// 存檔 save：跨天保留的東西（天數、現金、等級、店長、解鎖、翻修、庫存）
-// 狀態 state：一天之內的東西（計時、當天營收、特效佇列）
+// v0.4 生產鏈（上方店面圖，單位「杯」）：
+//   接單 order（客人點單 → 待做的單）→ 製作 prep（做成飲料）→ 出杯 serve（交給客人 → 錢）
+//   外送 delivery：一次買斷，機車自動送出做好的飲料，每杯多收外送費
+// 飲料菜單 drinks（下方 2×3）：升級卡，決定「每杯售價」= 已上架飲料價格加總
+// 翻修 tier：菜單空位、售價倍率
+// 存檔 save：跨天保留；狀態 state：一天之內
 // ============================================================
 import { CONFIG } from './config.js';
 
 const tri = (x) => { x -= Math.floor(x); return x < 0.5 ? x * 2 : 2 - x * 2; }; // 三角波 0→1→0
+export const TASK_IDS = ['order', 'prep', 'serve'];
 
 // ============================================================
 // 存檔
 // ============================================================
 export function newSave(cfg = CONFIG) {
+  const task = () => ({ level: 1, manager: false, buffer: 0 });
   return {
-    v: 2,
+    v: 3,
     day: 1,
-    tier: 0,              // 翻修等級（0 = 路邊攤）
     cash: 0,
-    lifetime: 0,          // 累計營收
-    bestDay: 0,           // 單日最高營收
+    lifetime: 0,
+    bestDay: 0,
     tutorialDone: false,
-    lastSeen: null,       // 離開時間（算離線收益）
-    ingr: cfg.ingredients.map((_, i) => ({ level: 1, manager: false, unlocked: i === 0, buffer: 0 })),
-    prep: { level: 1, manager: false, buffer: 0 },
-    store: { level: 1, manager: false },
+    lastSeen: null,
+    tier: 0,
+    delivery: false,
+    tasks: { order: task(), prep: task(), serve: task() },
+    drinks: cfg.drinks.map((_, i) => ({ level: 1, unlocked: i === 0 })),
   };
 }
 
-// 舊存檔或設定變動時補齊欄位。v1（v0.2 樓層版）→ v2：依已開的站數補上翻修等級
+// 舊存檔轉換：v3 補欄位；v1/v2（備料站版）→ 等級搬過來（飲料 = 舊備料站、製作 = 吧台、出杯 = 店面）
 export function migrateSave(raw, cfg = CONFIG) {
   const base = newSave(cfg);
-  if (!raw || (raw.v !== 1 && raw.v !== 2)) return base;
-  const s = { ...base, ...raw, v: 2 };
-  s.ingr = cfg.ingredients.map((_, i) => ({ ...base.ingr[i], ...(raw.ingr?.[i] || {}) }));
-  s.prep = { ...base.prep, ...raw.prep };
-  s.store = { ...base.store, ...raw.store };
-  const opened = s.ingr.filter((g) => g.unlocked).length;
-  const tiers = cfg.renovation.tiers;
-  if (raw.tier === undefined) s.tier = Math.max(0, tiers.findIndex((t) => t.slots >= opened));
-  s.tier = Math.min(s.tier, tiers.length - 1);
+  if (!raw || ![1, 2, 3].includes(raw.v)) return base;
+  const s = { ...base, ...raw, v: 3 };
+  if (raw.v < 3) {
+    const lv = (x) => Math.max(1, Math.round((x?.level || 1) * 0.6));   // 舊版產量單位不同，等級打折
+    s.tasks = {
+      order: { ...base.tasks.order, level: lv(raw.prep), manager: !!raw.prep?.manager },
+      prep: { ...base.tasks.prep, level: lv(raw.prep), manager: !!raw.prep?.manager },
+      serve: { ...base.tasks.serve, level: lv(raw.store), manager: !!raw.store?.manager },
+    };
+    s.drinks = cfg.drinks.map((_, i) => ({ level: lv(raw.ingr?.[i]), unlocked: i === 0 || !!raw.ingr?.[i]?.unlocked }));
+    s.tier = raw.tier ?? 0;
+    delete s.ingr; delete s.prep; delete s.store;
+  }
+  s.tasks = Object.fromEntries(TASK_IDS.map((k) => [k, { ...base.tasks[k], ...(s.tasks?.[k] || {}) }]));
+  s.drinks = cfg.drinks.map((_, i) => ({ ...base.drinks[i], ...(s.drinks?.[i] || {}) }));
+  s.tier = Math.min(s.tier || 0, cfg.renovation.tiers.length - 1);
   return s;
 }
 
-// 把一天結束後的狀態寫回存檔
 export function writeSave(s, save) {
   save.cash = s.cash;
   save.tier = s.tier;
-  s.ingr.forEach((st, i) => Object.assign(save.ingr[i], { level: st.level, manager: st.manager, unlocked: st.unlocked, buffer: st.buffer }));
-  Object.assign(save.prep, { level: s.prep.level, manager: s.prep.manager, buffer: s.prep.buffer });
-  Object.assign(save.store, { level: s.store.level, manager: s.store.manager });
+  save.delivery = s.delivery;
+  for (const k of TASK_IDS) Object.assign(save.tasks[k], { level: s[k].level, manager: s[k].manager, buffer: s[k].buffer });
+  s.drinks.forEach((d, i) => Object.assign(save.drinks[i], { level: d.level, unlocked: d.unlocked }));
   return save;
 }
 
@@ -66,15 +76,12 @@ export function dayTargets(cfg, day) {
 }
 
 export function createDay(save, cfg = CONFIG) {
-  const mk = (kind, idx, from) => ({
-    kind, idx,
-    id: kind === 'ingr' ? `ingr${idx}` : kind,
-    level: from.level, manager: from.manager,
-    unlocked: kind === 'ingr' ? from.unlocked : true,
-    buffer: from.buffer || 0,   // 產出暫存（食材＝備好的料；吧台＝做好的飲料）
+  const task = (k) => ({
+    kind: 'task', id: k,
+    level: save.tasks[k].level, manager: save.tasks[k].manager, unlocked: true,
+    buffer: save.tasks[k].buffer || 0,   // 接單 = 待做的單；製作 = 做好的飲料
     busy: false, t: 0, amount: 0, perfect: false,
-    idle: 0,                    // 可開工但閒置多久（店長接手用）
-    needle: Math.random(),      // 量表指針相位
+    idle: 0, needle: Math.random(),
   });
   return {
     cfg,
@@ -85,34 +92,35 @@ export function createDay(save, cfg = CONFIG) {
     elapsed: 0,
     cash: save.cash,
     tier: save.tier,
-    earned: 0,                  // 今天營收（計星用）
+    delivery: save.delivery,
+    deliv: { t: 0, busy: false, amount: 0 },   // 外送機車（自動）
+    earned: 0,
     boostLeft: 0, boostsUsed: 0,
     rescueUsed: false,
     rushDone: [],
     incomeLog: [],
-    stats: { taps: 0, perfects: 0, upgrades: 0, managers: 0, unlocks: 0, rushHits: 0, ads: 0 },
+    stats: { taps: 0, perfects: 0, upgrades: 0, managers: 0, unlocks: 0, rushHits: 0, ads: 0, renovations: 0, delivered: 0 },
     fx: [],
-    ingr: cfg.ingredients.map((_, i) => mk('ingr', i, save.ingr[i])),
-    prep: mk('prep', 0, save.prep),
-    store: mk('store', 0, save.store),
+    order: task('order'), prep: task('prep'), serve: task('serve'),
+    drinks: cfg.drinks.map((_, i) => ({ kind: 'drink', id: `drink${i}`, idx: i, ...save.drinks[i] })),
   };
 }
 
-export const stations = (s) => [...s.ingr, s.prep, s.store];
-export const byId = (s, id) => stations(s).find((st) => st.id === id);
-export const stationCfg = (s, st) => (st.kind === 'ingr' ? s.cfg.ingredients[st.idx] : s.cfg[st.kind]);
+export const tasks = (s) => [s.order, s.prep, s.serve];
+export const stations = tasks;   // 舊名稱（相容）
+export const byId = (s, id) => (id.startsWith('drink') ? s.drinks[+id.slice(5)] : s[id]);
+export const stationCfg = (s, st) => (st.kind === 'drink' ? s.cfg.drinks[st.idx] : s.cfg.tasks[st.id]);
 
 // ---------- 翻修 ----------
 export const tierCfg = (s, t = s.tier) => s.cfg.renovation.tiers[t];
 export const nextTier = (s) => s.cfg.renovation.tiers[s.tier + 1] || null;
 export const slots = (s) => tierCfg(s).slots;
 export const sellMult = (s) => tierCfg(s).sellMult;
-// 這一站能不能開：要有空位、而且前一站已經開了（依序開）
-export function canUnlock(s, g) {
-  if (g.unlocked || g.idx >= slots(s)) return false;
-  return g.idx === 0 || s.ingr[g.idx - 1].unlocked;
+export function canUnlock(s, d) {
+  if (d.unlocked || d.idx >= slots(s)) return false;
+  return d.idx === 0 || s.drinks[d.idx - 1].unlocked;
 }
-export const nextUnlock = (s) => s.ingr.find((g) => !g.unlocked) || null;
+export const nextUnlock = (s) => s.drinks.find((d) => !d.unlocked) || null;
 
 // ============================================================
 // 數值公式
@@ -123,26 +131,41 @@ export function milestoneMult(cfg, level) {
   return m;
 }
 export function nextMilestone(cfg, level) {
-  const ms = cfg.milestones.find((m) => m.level > level);
-  return ms || null;
+  return cfg.milestones.find((m) => m.level > level) || null;
 }
+// 工作：每輪幾杯；飲料：對每杯售價的貢獻（元）
 export function amountPerCycle(s, st, level = st.level) {
   const c = stationCfg(s, st);
-  return c.base * Math.pow(c.growth, level - 1) * milestoneMult(s.cfg, level);
+  const base = st.kind === 'drink' ? c.price : c.base;
+  // 線性成長 × 里程碑；價格是指數成長 → 越後面越要靠「上架新飲料、翻修」大跳
+  return base * (1 + c.growth * (level - 1)) * milestoneMult(s.cfg, level);
 }
+export const drinkValue = amountPerCycle;
 export function upgradeCost(s, st) {
   const c = stationCfg(s, st);
   return Math.round(c.cost * Math.pow(c.costGrowth, st.level - 1));
 }
-export const ingrStock = (s) => s.ingr.reduce((a, g) => a + g.buffer, 0);
+export function upgradeCostN(s, st, n) {
+  const c = stationCfg(s, st);
+  let sum = 0;
+  for (let k = 0; k < n; k++) sum += Math.round(c.cost * Math.pow(c.costGrowth, st.level - 1 + k));
+  return sum;
+}
+// 每杯售價（不含翻修倍率）
+export function menuPrice(s, override = null) {
+  return s.drinks.reduce((a, d) => a + (d.unlocked ? amountPerCycle(s, d, override?.d === d ? override.level : d.level) : 0), 0);
+}
+// 每杯實收 = 菜單價 × 翻修倍率 × 加倍時段
+export function cupPrice(s) {
+  return menuPrice(s) * sellMult(s) * (s.boostLeft > 0 ? s.cfg.boost.mult : 1);
+}
 
 // ============================================================
 // 量表
 // ============================================================
 export function gaugeSpeed(s, st) {
   const g = s.cfg.gauge;
-  const tierUp = st.kind === 'ingr' ? st.idx * g.speedPerStation : 0;
-  return Math.min(g.maxSpeed, g.baseSpeed + tierUp + g.speedPerLevel * (st.level - 1));
+  return Math.min(g.maxSpeed, g.baseSpeed + g.speedPerLevel * (st.level - 1));
 }
 export const needlePos = (st) => tri(st.needle);
 export const inZone = (s, st) => Math.abs(needlePos(st) - 0.5) <= s.cfg.gauge.zone / 2;
@@ -151,39 +174,37 @@ export const inZone = (s, st) => Math.abs(needlePos(st) - 0.5) <= s.cfg.gauge.zo
 // 開工 / 完工
 // ============================================================
 export function canStart(s, st) {
-  if (st.busy || !st.unlocked) return false;
-  if (st.kind === 'ingr') return true;
-  if (st.kind === 'prep') return ingrStock(s) > 0.001;
-  return s.prep.buffer > 0.001;
+  if (st.busy) return false;
+  if (st.id === 'order') return true;                  // 客人一直來
+  if (st.id === 'prep') return s.order.buffer >= 0.999; // 要有單才能做
+  return s.prep.buffer >= 0.999;                        // 要有做好的飲料才能出杯
 }
 
 function startCycle(s, st, perfect) {
   const cap = amountPerCycle(s, st) * (perfect ? s.cfg.gauge.perfectMult : 1);
-  if (st.kind === 'ingr') {
-    st.amount = cap;
-  } else if (st.kind === 'prep') {
-    // 吧台先拿最高級的備料（最值錢的先做）
-    let need = cap, took = 0;
-    for (let i = s.ingr.length - 1; i >= 0 && need > 0; i--) {
-      const g = s.ingr[i];
-      const t = Math.min(g.buffer, need);
-      g.buffer -= t; need -= t; took += t;
-    }
-    st.amount = took;
-  } else {
-    const t = Math.min(s.prep.buffer, cap);
-    s.prep.buffer -= t;
+  if (st.id === 'order') st.amount = cap;
+  else {
+    const src = st.id === 'prep' ? s.order : s.prep;
+    const t = Math.min(src.buffer, cap);
+    src.buffer -= t;
     st.amount = t;
   }
   st.busy = true; st.t = 0; st.perfect = perfect; st.idle = 0;
 }
 
 function finishCycle(s, st) {
-  if (st.kind === 'store') addIncome(s, st.amount * sellMult(s) * (s.boostLeft > 0 ? s.cfg.boost.mult : 1), st.id);
+  if (st.id === 'serve') sell(s, st.amount, 'serve', 1);
   else st.buffer += st.amount;
   st.amount = 0;
 }
 
+function sell(s, cups, id, mult) {
+  if (cups <= 0) return;
+  const v = cups * cupPrice(s) * mult;
+  s.cash += v; s.earned += v;
+  s.incomeLog.push([s.elapsed, v]);
+  s.fx.push({ type: 'cash', id, v, cups });
+}
 function addIncome(s, v, id) {
   s.cash += v; s.earned += v;
   s.incomeLog.push([s.elapsed, v]);
@@ -197,20 +218,33 @@ export function incomeRate(s, window = 10) {
   return sum / Math.min(window, Math.max(1, s.elapsed));
 }
 
+// 外送：每趟送「出杯產能 × share」杯，每杯 × priceMult
+export const deliveryCap = (s) => amountPerCycle(s, s.serve) * s.cfg.delivery.share;
+function stepDelivery(s, dt) {
+  if (!s.delivery) return;
+  const d = s.deliv, c = s.cfg.delivery;
+  if (d.busy) {
+    d.t += dt;
+    if (d.t >= c.duration) { d.busy = false; sell(s, d.amount, 'delivery', c.priceMult); s.stats.delivered += d.amount; d.amount = 0; }
+  } else if (s.prep.buffer >= 0.999) {
+    const t = Math.min(s.prep.buffer, deliveryCap(s));
+    s.prep.buffer -= t; d.amount = t; d.busy = true; d.t = 0;
+  }
+}
+
 // ============================================================
 // 每幀更新
 // ============================================================
 export function step(s, dt) {
   if (s.paused || s.over) return;
-  for (const st of stations(s)) st.needle += dt * gaugeSpeed(s, st);
+  for (const st of tasks(s)) st.needle += dt * gaugeSpeed(s, st);
   if (!s.started || s.timeUp) return;
 
   s.elapsed += dt;
   s.timeLeft = Math.max(0, s.timeLeft - dt);
   if (s.boostLeft > 0) s.boostLeft = Math.max(0, s.boostLeft - dt);
 
-  for (const st of stations(s)) {
-    if (!st.unlocked) continue;
+  for (const st of tasks(s)) {
     if (st.busy) {
       st.t += dt;
       if (st.t >= stationCfg(s, st).duration) { st.busy = false; finishCycle(s, st); }
@@ -224,6 +258,7 @@ export function step(s, dt) {
       st.idle = 0;
     }
   }
+  stepDelivery(s, dt);
   if (s.timeLeft <= 0) s.timeUp = true;
 }
 
@@ -232,21 +267,13 @@ export function step(s, dt) {
 // ============================================================
 export function tap(s, st, forcePerfect) {
   if (s.over || s.paused || s.timeUp) return { ok: false };
-  if (!canStart(s, st)) return { ok: false, reason: st.busy ? 'busy' : (st.unlocked ? 'empty' : 'locked') };
+  if (!canStart(s, st)) return { ok: false, reason: st.busy ? 'busy' : 'empty' };
   s.started = true;
   const perfect = forcePerfect ?? inZone(s, st);
   s.stats.taps++; if (perfect) s.stats.perfects++;
   startCycle(s, st, perfect);
   s.fx.push({ type: perfect ? 'perfect' : 'good', id: st.id });
   return { ok: true, perfect };
-}
-
-// 連升 n 級的總價（升級面板的 ×10 按鈕）
-export function upgradeCostN(s, st, n) {
-  const c = stationCfg(s, st);
-  let sum = 0;
-  for (let k = 0; k < n; k++) sum += Math.round(c.cost * Math.pow(c.costGrowth, st.level - 1 + k));
-  return sum;
 }
 
 export function upgrade(s, st, n = 1) {
@@ -261,73 +288,93 @@ export function upgrade(s, st, n = 1) {
 }
 
 export function hire(s, st) {
+  if (st.kind !== 'task') return false;
   const c = stationCfg(s, st).managerCost;
-  if (st.manager || s.cash < c || !st.unlocked) return false;
+  if (st.manager || s.cash < c) return false;
   s.cash -= c; st.manager = true; s.stats.managers++;
   s.fx.push({ type: 'hire', id: st.id });
   return true;
 }
 
-export function unlock(s, g) {
-  const c = stationCfg(s, g).unlockCost;
-  if (!canUnlock(s, g) || s.cash < c) return false;
-  s.cash -= c; g.unlocked = true; s.stats.unlocks++;
-  s.fx.push({ type: 'unlock', id: g.id });
+export function unlock(s, d) {
+  const c = stationCfg(s, d).unlockCost;
+  if (!canUnlock(s, d) || s.cash < c) return false;
+  s.cash -= c; d.unlocked = true; s.stats.unlocks++;
+  s.fx.push({ type: 'unlock', id: d.id });
+  return true;
+}
+
+export function buyDelivery(s) {
+  if (s.delivery || s.cash < s.cfg.delivery.cost) return false;
+  s.cash -= s.cfg.delivery.cost; s.delivery = true;
+  s.fx.push({ type: 'delivery', id: 'delivery' });
   return true;
 }
 
 export function renovate(s) {
   const t = nextTier(s);
   if (!t || s.cash < t.cost) return false;
-  s.cash -= t.cost; s.tier++; s.stats.renovations = (s.stats.renovations || 0) + 1;
-  s.fx.push({ type: 'renovate', id: 'store', tier: s.tier });
+  s.cash -= t.cost; s.tier++; s.stats.renovations++;
+  s.fx.push({ type: 'renovate', id: 'shop', tier: s.tier });
   return true;
 }
 
-// 下一個大目標（結算畫面、提示用）：開新飲料 or 翻修 or 分店預告
+// 下一個大目標（結算畫面、提示用）
 export function nextGoal(s) {
-  const g = nextUnlock(s);
-  if (g && g.idx < slots(s)) return { type: 'unlock', name: stationCfg(s, g).name, cost: stationCfg(s, g).unlockCost };
+  const goals = [];
+  if (!s.delivery) goals.push({ type: 'delivery', name: s.cfg.delivery.name, cost: s.cfg.delivery.cost });
+  const d = nextUnlock(s);
+  if (d && d.idx < slots(s)) goals.push({ type: 'unlock', name: stationCfg(s, d).name, cost: stationCfg(s, d).unlockCost });
   const t = nextTier(s);
-  if (t) return { type: 'renovate', name: t.name, cost: t.cost };
-  return { type: 'branch', name: s.cfg.renovation.branchTeaser, cost: 0 };
-}
-
-// 備料區「瓶頸」標在升級最划算的那一站（每花 1 元多出最多產量）
-export function bestIngr(s) {
-  return s.ingr.filter((g) => g.unlocked)
-    .map((g) => ({ g, v: (amountPerCycle(s, g, g.level + 1) - amountPerCycle(s, g)) / upgradeCost(s, g) }))
-    .sort((a, b) => b.v - a.v)[0].g;
+  if (t) goals.push({ type: 'renovate', name: t.name, cost: t.cost });
+  if (!goals.length) return { type: 'branch', name: s.cfg.renovation.branchTeaser, cost: 0 };
+  return goals.sort((x, y) => x.cost - y.cost)[0];
 }
 
 // ============================================================
-// 瓶頸（×1 理論產能，每秒）
+// 產能（×1 理論值，杯/秒）與瓶頸
 // ============================================================
 export function throughput(s, managedOnly = false) {
-  const ok = (st) => st.unlocked && (!managedOnly || st.manager);
-  const ingr = s.ingr.filter(ok).reduce((a, g) => a + amountPerCycle(s, g) / stationCfg(s, g).duration, 0);
-  const prep = ok(s.prep) ? amountPerCycle(s, s.prep) / s.cfg.prep.duration : 0;
-  const store = ok(s.store) ? amountPerCycle(s, s.store) / s.cfg.store.duration : 0;
-  const min = Math.min(ingr, prep, store);
-  const bottleneck = min === ingr ? 'ingr' : min === prep ? 'prep' : 'store';
-  return { ingr, prep, store, min, bottleneck };
+  const rate = (st) => (managedOnly && !st.manager ? 0 : amountPerCycle(s, st) / stationCfg(s, st).duration);
+  const order = rate(s.order), prep = rate(s.prep);
+  const deliv = s.delivery ? deliveryCap(s) / s.cfg.delivery.duration : 0;   // 機車不用店長
+  const serve = rate(s.serve);
+  const sellRate = serve + deliv;
+  const min = Math.min(order, prep, sellRate);
+  const bottleneck = min === order ? 'order' : min === prep ? 'prep' : 'serve';
+  return { order, prep, serve, deliv, sellRate, min, bottleneck };
+}
+
+// 升級建議：每花 1 元，每秒收入多多少（給模擬器與「最划算」標籤用）
+export function upgradeValue(s, st) {
+  if (!st.unlocked) return 0;
+  const tp = throughput(s);
+  const cost = upgradeCost(s, st);
+  if (st.kind === 'drink') return ((amountPerCycle(s, st, st.level + 1) - amountPerCycle(s, st)) * tp.min) / cost;
+  // 工作：在瓶頸（或差 10% 內）才算，價值 = 自己多出的產能 × 每杯價（同時有兩站一樣慢時也不會卡住）
+  const own = st.id === 'serve' ? tp.sellRate : tp[st.id];
+  if (own > tp.min * 1.1) return 0;
+  const dur = stationCfg(s, st).duration;
+  const gain = (amountPerCycle(s, st, st.level + 1) - amountPerCycle(s, st)) / dur;
+  return (gain * menuPrice(s)) / cost;
+}
+export function bestDrink(s) {
+  return s.drinks.filter((d) => d.unlocked).sort((a, b) => upgradeValue(s, b) - upgradeValue(s, a))[0];
 }
 
 // ============================================================
 // 星等 / 結算 / 夜班
 // ============================================================
 export const starsFor = (s, earned = s.earned) => s.targets.filter((t) => earned >= t).length;
-
 export function starBonus(s) {
   const n = starsFor(s);
   return n ? Math.round(s.earned * s.cfg.day.starBonus[n - 1]) : 0;
 }
 
-// 夜班：只有「整條鏈都有店長」才會賺；收益 = 最慢一段的產能 × 夜班秒數
-export function nightRate(s) { return throughput(s, true).min * sellMult(s); }
+// 夜班：三個工作都有店長才會賺；收益 = 最慢一段 × 每杯售價 × 夜班秒數
+export function nightRate(s) { return throughput(s, true).min * menuPrice(s) * sellMult(s); }
 export function nightIncome(s) { return Math.round(nightRate(s) * s.cfg.night.seconds); }
 
-// 離線收益（重新打開遊戲時）
 export function offlineIncome(save, now, cfg = CONFIG) {
   if (!save.lastSeen) return { seconds: 0, amount: 0 };
   const secs = Math.min((now - save.lastSeen) / 1000, cfg.night.offlineCapHours * 3600);
@@ -369,7 +416,6 @@ export function completeRush(s, i, hits, perHit = rushPerHit(s)) {
   return r;
 }
 
-// 結算：營收、星等獎金、夜班收益 → 回傳數字，並推進存檔到下一天
 export function settleDay(s, save, nightAdWatched = false) {
   const stars = starsFor(s);
   const bonus = starBonus(s);
